@@ -1,8 +1,8 @@
 {
   "ok": true,
-  "when": "2026-12-03T07:14:14Z",
+  "when": "2026-12-04T14:54:11Z",
   "changed": true,
-  "message": "Pubblicata la versione 173. Gli utenti la ricevono alla prossima apertura dell'app.",
+  "message": "Pubblicata la versione 174. Gli utenti la ricevono alla prossima apertura dell'app.",
   "errors": [],
   "warnings": [
     "Tracciati: A1 → Milano S. Giuliano: ramo parallelo tra Aglio Est e Cantagallo Est (52.7 km, nuovi 30.2)",
@@ -10,7 +10,7 @@
     "Tracciati: A1 → Napoli Nord: Roncobilaccio Ovest non è sul tracciato tra Badia Nuova Ovest e Bisenzio Ovest: collocata con i km",
     "Tracciati: A1 → Napoli Nord: ramo parallelo tra Cantagallo Ovest e Bisenzio Ovest (78.6 km, nuovi 32.4)"
   ],
-  "version": 173,
+  "version": 174,
   "counts": {
     "aree_colonnine": 483,
     "aree_marche_carburante": 487,
@@ -41,8 +41,8 @@
       "modificate": 0
     },
     "prezzi": {
-      "aggiunte": 2112,
-      "tolte": 2112,
+      "aggiunte": 2120,
+      "tolte": 2120,
       "modificate": 0
     }
   }
