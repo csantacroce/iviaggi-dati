@@ -1,10 +1,10 @@
 {
-  "version": 175,
-  "content_hash": "e39f426f6cd967c08d24e70c32d892e3ffcc33d9cdead97aa24362947e09dde5",
+  "version": 176,
+  "content_hash": "7e0507aabe4b11bfe9474e9847eb5f668137b465bbd6f5c8d31241168da5d4d5",
   "counts": {
     "aree_servizio": 475,
     "aree_colonnine": 483,
     "prezzi": 2158
   },
-  "published": "2026-12-04T17:40:10Z"
+  "published": "2026-12-04T17:49:37Z"
 }
