@@ -1,8 +1,8 @@
 {
   "ok": true,
-  "when": "2026-12-04T14:54:11Z",
+  "when": "2026-12-04T17:40:10Z",
   "changed": true,
-  "message": "Pubblicata la versione 174. Gli utenti la ricevono alla prossima apertura dell'app.",
+  "message": "Pubblicata la versione 175. Gli utenti la ricevono alla prossima apertura dell'app.",
   "errors": [],
   "warnings": [
     "Tracciati: A1 → Milano S. Giuliano: ramo parallelo tra Aglio Est e Cantagallo Est (52.7 km, nuovi 30.2)",
@@ -10,7 +10,7 @@
     "Tracciati: A1 → Napoli Nord: Roncobilaccio Ovest non è sul tracciato tra Badia Nuova Ovest e Bisenzio Ovest: collocata con i km",
     "Tracciati: A1 → Napoli Nord: ramo parallelo tra Cantagallo Ovest e Bisenzio Ovest (78.6 km, nuovi 32.4)"
   ],
-  "version": 174,
+  "version": 175,
   "counts": {
     "aree_colonnine": 483,
     "aree_marche_carburante": 487,
@@ -19,14 +19,14 @@
     "aree_servizio": 500,
     "autostrade": 60,
     "caselli": 120,
-    "correzioni_log": 1054,
-    "da_verificare": 40,
+    "correzioni_log": 1058,
+    "da_verificare": 39,
     "gestori_ricarica": 23,
-    "impianti_ministero": 540,
+    "impianti_ministero": 544,
     "info_aggiornamento": 9,
     "marche_carburante": 16,
     "marche_ristorante": 30,
-    "prezzi": 2137,
+    "prezzi": 2158,
     "servizi": 27,
     "tratte": 49,
     "tariffe_ricarica": 15,
@@ -35,14 +35,34 @@
     "aree_servizio_attive": 475
   },
   "changes": {
+    "correzioni_log": {
+      "aggiunte": 4,
+      "tolte": 0,
+      "modificate": 0
+    },
+    "da_verificare": {
+      "aggiunte": 1,
+      "tolte": 2,
+      "modificate": 0
+    },
+    "impianti_ministero": {
+      "aggiunte": 4,
+      "tolte": 0,
+      "modificate": 0
+    },
     "info_aggiornamento": {
       "aggiunte": 2,
       "tolte": 2,
       "modificate": 0
     },
     "prezzi": {
-      "aggiunte": 2120,
-      "tolte": 2120,
+      "aggiunte": 89,
+      "tolte": 68,
+      "modificate": 0
+    },
+    "tassi_cambio": {
+      "aggiunte": 10,
+      "tolte": 10,
       "modificate": 0
     }
   }
