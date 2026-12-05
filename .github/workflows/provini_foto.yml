@@ -1,0 +1,33 @@
+# 5/12/2026: provini per scegliere a mano le foto dei modelli (tools/candidati_foto.py).
+# Solo a mano (Run workflow). Non tocca i dati né il sito: i provini restano negli artefatti dell'esecuzione.
+name: Provini delle foto dei modelli
+on:
+  workflow_dispatch:
+    inputs:
+      filtri:
+        description: 'Marche o modelli separati da ";" (es. Jeep;Fiat|Panda). Vuoto = tutti'
+        required: false
+        default: ''
+permissions:
+  contents: read
+jobs:
+  provini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Cerca le candidate e prepara i provini
+        env:
+          FILTRI: ${{ inputs.filtri }}
+        run: |
+          IFS=';' read -ra ARGS <<< "$FILTRI"
+          python tools/candidati_foto.py "${ARGS[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provini
+          path: provini/
+          retention-days: 14
