@@ -16,6 +16,7 @@ inglese) e se ne prende l'immagine principale; poi si chiede a Commons licenza e
 """
 import datetime as dt
 import html
+import io
 import json
 import os
 import re
@@ -31,8 +32,13 @@ REGISTRO = os.path.join(ROOT, "source", "foto_modelli.json")
 TRIGGER = os.path.join(ROOT, "source", "aggiorna_foto")
 GIORNI_RIPROVA = 30
 LARGHEZZA = 1280        # originale scaricato da Commons (per un ritaglio pulito); la foto pubblicata è 480x300
-# Scelte a mano quando la ricerca automatica prende una foto sbagliata: "Marca|Modello": "Nome del file su Commons"
-SCELTE = {}
+# Scelte a mano (5/12/2026, Carlo: opzione A): foto della serie attuale scelte guardando i provini
+# (tools/candidati_foto.py), in source/foto_scelte.json: "Marca|Modello": "File:Nome del file su Commons".
+# Si pubblicano con lo SFONDO ORIGINALE (niente studio), ritagliate 16:10 a 960x600, con un nome di file nuovo
+# a ogni cambio di foto (l'app tiene in memoria le foto per nome).
+SCELTE_FILE = os.path.join(ROOT, "source", "foto_scelte.json")
+SCELTE = json.load(open(SCELTE_FILE, encoding="utf-8")) if os.path.exists(SCELTE_FILE) else {}
+STILE_SCELTA = "originale-960"
 AGENTE = "iVIAGGI-dati/1.0 (https://github.com/csantacroce/iviaggi-dati; app iVIAGGI Autostrade Italiane)"
 LIBERE = re.compile(r"^(cc0|public domain|pd|cc[ -]by(-sa)?([ -]\d(\.\d)?)?.*)$", re.I)
 
@@ -98,10 +104,10 @@ def cerca(lingua, testo, marca):
     return None
 
 
-def licenza_commons(nome_file):
+def licenza_commons(nome_file, larghezza=None):
     """Licenza, autore e miniatura da Commons; None se il file non è su Commons o non è libero."""
     url = ("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo"
-           f"&iiprop=url|extmetadata|mime&iiurlwidth={LARGHEZZA}&titles=" + urllib.parse.quote("File:" + nome_file))
+           f"&iiprop=url|extmetadata|mime&iiurlwidth={larghezza or LARGHEZZA}&titles=" + urllib.parse.quote("File:" + nome_file))
     r = leggi(url)
     for p in r.get("query", {}).get("pages", {}).values():
         if "missing" in p or not p.get("imageinfo"):
@@ -331,6 +337,43 @@ def prepara(url, nome_file, verifica=False):
         os.remove(sorgente)
 
 
+def ritaglio_originale(dati, dest):
+    """Foto con lo sfondo originale: ritaglio 16:10 al centro (un po' più in basso, dove sta l'auto), 960x600."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(dati)).convert("RGB")
+    W, H = 960, 600
+    if im.width / im.height > W / H:
+        w = int(im.height * W / H)
+        x = (im.width - w) // 2
+        im = im.crop((x, 0, x + w, im.height))
+    else:
+        h = int(im.width * H / W)
+        y = min(im.height - h, max(0, int((im.height - h) * 0.6)))
+        im = im.crop((0, y, im.width, y + h))
+    im = im.resize((W, H), Image.LANCZOS)
+    im.save(dest, quality=86, optimize=True, progressive=True)
+
+
+def applica_scelta(chiave, registro):
+    """Pubblica la foto scelta a mano per il modello. True se il registro è cambiato."""
+    scelta = SCELTE[chiave]
+    voce = registro.get(chiave) or {}
+    if (voce.get("file_commons") == scelta and voce.get("stile") == STILE_SCELTA and voce.get("file")
+            and os.path.exists(os.path.join(CARTELLA, voce["file"]))):
+        return False
+    lic = licenza_commons(scelta.replace("File:", ""), larghezza=1600)
+    if not lic:
+        raise RuntimeError(f"licenza non libera o file assente: {scelta}")
+    import hashlib
+    marca, modello = chiave.split("|", 1)
+    nome = f"{slug(marca)}__{slug(modello)}__{hashlib.sha1(scelta.encode()).hexdigest()[:6]}.jpg"
+    ritaglio_originale(leggi(lic.pop("miniatura"), binario=True), os.path.join(CARTELLA, nome))
+    lic.pop("mime", None)
+    registro[chiave] = {**{k: v for k, v in voce.items() if k in ("anno",)}, **lic, "file": nome,
+                        "stile": STILE_SCELTA, "cercato": "scelta a mano", "provato": dt.date.today().isoformat()}
+    return True
+
+
 def aggiorna(con):
     """Cerca le foto mancanti, aggiorna il registro e la colonna veicoli.foto. Restituisce un riassunto."""
     os.makedirs(CARTELLA, exist_ok=True)
@@ -351,8 +394,16 @@ def aggiorna(con):
     for chiave in [k for k in registro if k not in attuali]:   # modelli non più nel catalogo
         del registro[chiave]
     rifatte = 0
+    scelte_fatte = 0
     for marca, modello in modelli:
         chiave = f"{marca}|{modello}"
+        if chiave in SCELTE:
+            try:
+                scelte_fatte += applica_scelta(chiave, registro)
+            except Exception as e:
+                errori += 1
+                print(f"Foto scelta {chiave}: {e}")
+            continue
         voce = registro.get(chiave)
         if voce and not forza and voce.get("file") and os.path.exists(os.path.join(CARTELLA, voce["file"])):
             if stile_attuale and voce.get("stile") != stile_attuale and not SCELTE.get(chiave):
@@ -424,6 +475,7 @@ def aggiorna(con):
     scrivi_crediti(registro)
     con_foto = con.execute("SELECT COUNT(DISTINCT marca || modello) FROM veicoli WHERE foto IS NOT NULL").fetchone()[0]
     riassunto = {"modelli": len(modelli), "con_foto": con_foto, "nuove": nuove, "rifatte_in_stile": rifatte,
+                 "scelte_a_mano": scelte_fatte,
                  "stile": stile_attuale or "originale (rembg non disponibile)", "errori": errori}
     print("Foto dei modelli:", json.dumps(riassunto))
     return riassunto
