@@ -1,5 +1,6 @@
 # 5/12/2026: provini per scegliere a mano le foto dei modelli (tools/candidati_foto.py).
-# Solo a mano (Run workflow). Non tocca i dati né il sito: i provini restano negli artefatti dell'esecuzione.
+# Solo a mano (Run workflow). Non tocca i dati né il sito: i provini vanno nel ramo "provini" (sovrascritto a ogni
+# esecuzione), da cui Claude li scarica con git (gli artefatti non gli sono raggiungibili).
 name: Provini delle foto dei modelli
 on:
   workflow_dispatch:
@@ -9,7 +10,7 @@ on:
         required: false
         default: ''
 permissions:
-  contents: read
+  contents: write
 jobs:
   provini:
     runs-on: ubuntu-latest
@@ -26,8 +27,12 @@ jobs:
         run: |
           IFS=';' read -ra ARGS <<< "$FILTRI"
           python tools/candidati_foto.py "${ARGS[@]}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: provini
-          path: provini/
-          retention-days: 14
+      - name: Pubblica i provini nel ramo "provini"
+        run: |
+          cd provini
+          git init -q -b provini
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Provini delle foto dei modelli"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" provini
