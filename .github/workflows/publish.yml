@@ -29,6 +29,10 @@ on:
         description: "Prova la sorveglianza dei pedaggi aperti ART: apre e chiude subito una segnalazione novita-dati di prova"
         type: boolean
         default: false
+      prova_modelli:
+        description: "Prova la sorveglianza dei modelli: legge subito la Top 50 UNRAE, apre e chiude una segnalazione di prova"
+        type: boolean
+        default: false
       prova_allarme:
         description: "Prova l'allarme: apre la segnalazione allarme-dati con un problema finto (si chiude al giro successivo)"
         type: boolean
@@ -206,6 +210,42 @@ jobs:
           echo "Segnalazione aperta: $url"
           if [ "$NOVITA_PROVA" = "1" ]; then
             gh issue close "$url" --comment "Prova riuscita: chiusa subito. Il dataset usato per la prova è uno di quelli già presenti (rete autostradale), non un dataset sui pedaggi."
+          fi
+      - name: Sorveglia i modelli nuovi o mancanti (catalogo e Top 50 UNRAE)
+        # 5/12/2026: modelli nuovi nel catalogo (va scelta la foto) e modelli molto venduti in Italia che mancano.
+        # Una segnalazione per modello, una volta sola; per i modelli nuovi parte anche il flusso dei provini delle foto.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODELLI_PROVA: ${{ inputs.prova_modelli && '1' || '0' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          pip install -q pypdf
+          gh label create novita-dati --color 0E8A16 --description "Nuove fonti di dati utili all'app" --force >/dev/null
+          gh issue list --label novita-dati --state all --limit 300 --json body,comments --jq '.[] | .body, .comments[].body' > gia_segnalati_modelli.txt
+          GIA_SEGNALATI=gia_segnalati_modelli.txt python tools/novita_modelli.py
+          [ -s novita_modelli.md ] || { echo "Niente di nuovo da segnalare"; exit 0; }
+          titolo="🚗 iVIAGGI: modelli d'auto nuovi o mancanti nel catalogo"
+          [ "$MODELLI_PROVA" = "1" ] && titolo="🧪 Prova: sorveglianza dei modelli d'auto"
+          {
+            echo "@csantacroce"
+            echo
+            echo "Modelli da sistemare nel catalogo dell'app:"
+            echo
+            cat novita_modelli.md
+            echo
+            echo "- **Nuovi nel catalogo**: sono entrati da soli con l'aggiornamento dei dati (ADEME/EEA), ma la foto va scelta a mano. I provini delle foto candidate si preparano da soli nel ramo \"provini\"."
+            echo "- **Mancanti**: sono tra i 50 modelli più venduti in Italia (classifica mensile UNRAE) ma non ci sono nel catalogo, perché le fonti aperte non li hanno ancora: vanno aggiunti a mano."
+            echo
+            echo "Controllo: $RUN_URL"
+          } > corpo_modelli.md
+          url=$(gh issue create --title "$titolo" --label novita-dati --body-file corpo_modelli.md)
+          echo "Segnalazione aperta: $url"
+          if [ -s novita_modelli_filtri.txt ] && [ "$MODELLI_PROVA" != "1" ]; then
+            gh workflow run provini_foto.yml -f filtri="$(cat novita_modelli_filtri.txt)" || echo "Provini non avviati"
+          fi
+          if [ "$MODELLI_PROVA" = "1" ]; then
+            gh issue close "$url" --comment "Prova riuscita: chiusa subito. Il primo modello dell'elenco è stato segnalato come \"nuovo\" solo per provare."
           fi
       - name: Tieni vivo l'avvio automatico (il 1° del mese)
         # nei progetti pubblici GitHub spegne gli avvii programmati dopo 60 giorni senza attività:
