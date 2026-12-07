@@ -1,0 +1,48 @@
+name: Campioni del feed traffico CCISS
+
+# Prova temporanea (dicembre 2026, via di Carlo del 7/12): salva ogni ora una copia del feed pubblico
+# https://www.cciss.it/rss (indicato dal MIT, DGSSA Div. 4, il 7/12/2026) nel ramo "campioni-traffico",
+# per studiare con dati veri come riconoscere autostrada, tratto e verso di ogni segnalazione prima di
+# collegarlo alla schermata Traffico dell'app. Non tocca il database né il sito. Da spegnere a studio finito.
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: campioni-traffico
+  cancel-in-progress: false
+
+jobs:
+  campiona:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Scarica il feed e salvalo nel ramo campioni-traffico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ORA=$(date -u +%Y-%m-%dT%H%MZ)
+          REPO="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$REPO" campioni-traffico >/dev/null 2>&1; then
+            git clone -q --depth 1 -b campioni-traffico "$REPO" campioni
+          else
+            mkdir campioni && git -C campioni init -q -b campioni-traffico
+          fi
+          cd campioni
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          mkdir -p feed
+          curl -sS -m 60 -A "iVIAGGI-campioni/1.0 (+https://csantacroce.github.io/iviaggi-dati/)" \
+            -D "feed/$ORA.headers.txt" -o "feed/$ORA.xml" https://www.cciss.it/rss
+          ls -l "feed/$ORA.xml"
+          # tiene al massimo 200 campioni (circa 8 giorni)
+          ls feed/*.xml | sort | head -n -200 | while read f; do rm -f "$f" "${f%.xml}.headers.txt"; done
+          git add -A
+          git commit -q -m "Campione del feed CCISS $ORA"
+          git push -q "$REPO" campioni-traffico
