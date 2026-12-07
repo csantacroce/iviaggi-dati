@@ -1,0 +1,30 @@
+name: Svincoli OpenStreetMap (per il Traffico)
+
+# Solo a mano: scarica da Geofabrik svincoli, allacciamenti e barriere delle autostrade
+# (tools/osm_svincoli.py) e salva source/osm_svincoli.json.gz. Serve a collocare sul tracciato
+# le segnalazioni del feed CCISS, che hanno solo i nomi degli svincoli. Non cambia il database.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  svincoli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scarica svincoli e barriere
+        run: python tools/osm_svincoli.py
+      - name: Salva nel ramo main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add source/osm_svincoli.json.gz
+          git commit -q -m "Svincoli e barriere OpenStreetMap per il Traffico" || exit 0
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 10; done
