@@ -20,7 +20,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 USCITA = os.path.join(ROOT, "source", "osm_svincoli.json.gz")
@@ -35,13 +34,9 @@ def main():
         import osmium
     from osmium.filter import TagFilter
     pbf = os.path.join(tempfile.mkdtemp(), "italia.osm.pbf")
-    req = urllib.request.Request(GEOFABRIK, headers={"User-Agent": "iVIAGGI-dati (github.com/csantacroce/iviaggi-dati)"})
-    with urllib.request.urlopen(req, timeout=900) as r, open(pbf, "wb") as f:
-        while True:
-            b = r.read(1 << 20)
-            if not b:
-                break
-            f.write(b)
+    # curl in IPv4 con tentativi: il 7/12 urllib dai server di GitHub dava "Network is unreachable" (IPv6)
+    subprocess.run(["curl", "-4", "-sS", "-L", "--retry", "5", "--retry-delay", "20", "--max-time", "1500",
+                    "-A", "iVIAGGI-dati (github.com/csantacroce/iviaggi-dati)", "-o", pbf, GEOFABRIK], check=True)
     print(f"Geofabrik: scaricati {os.path.getsize(pbf) / 1e6:.0f} MB")
     filtro = TagFilter(("highway", "motorway_junction"), ("barrier", "toll_booth")).enable_for(osmium.osm.NODE)
     nodi = []
