@@ -34,17 +34,21 @@ OSM_SVINCOLI = os.path.join(ROOT, "source", "osm_svincoli.json.gz")
 # ---------------------------------------------------------------- testo
 
 TIPI = [  # (parola chiave nel testo, tipo per l'app) — il primo che compare vince
-    ("tratto chiuso", "chiusura"), ("chiuso", "chiusura"), ("chiusura", "chiusura"),
+    ("area di servizio chius", "area"), ("problemi in area", "area"), ("carburante non disponibile", "area"),
+    ("tratto chiuso", "chiusura"), ("uscita chiusa", "chiusura"), ("entrata chiusa", "chiusura"), ("chiuso", "chiusura"), ("chiusura", "chiusura"),
     ("incidente", "incidente"),
     ("coda", "coda"), ("code", "coda"), ("rallentat", "coda"),
     ("lavori", "cantiere"), ("cantiere", "cantiere"), ("personale su strada", "cantiere"),
     ("spargisale", "meteo"), ("neve", "meteo"), ("nebbia", "meteo"), ("vento", "meteo"), ("ghiaccio", "meteo"),
-    ("pioggia", "meteo"), ("allagament", "meteo"),
+    ("pioggia", "meteo"), ("allagament", "meteo"), ("maltempo", "meteo"), ("grandine", "meteo"),
     ("veicolo", "veicolo"), ("avaria", "veicolo"), ("perdita di carico", "ostacolo"), ("oggetti", "ostacolo"),
-    ("animali", "ostacolo"), ("pedoni", "ostacolo"), ("contromano", "pericolo"),
+    ("animali", "ostacolo"), ("pedoni", "ostacolo"), ("materiali", "ostacolo"), ("contromano", "pericolo"),
+    ("fondo stradale", "pericolo"), ("illuminazione", "pericolo"), ("malore", "soccorso"), ("soccorso", "soccorso"),
 ]
 
-RE_ORA = re.compile(r"dalle (\d{1,2}):(\d{2}) del (\d{1,2}) (\w+) (\d{4})")
+MESI = "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre"
+RE_ORA = re.compile(rf"dalle (\d{{1,2}}):(\d{{2}}) del (\d{{1,2}})(?: ({MESI}))?(?: (\d{{4}}))?"
+                    rf"(?: alle (\d{{1,2}}):(\d{{2}}) del (\d{{1,2}}) ({MESI}) (\d{{4}}))?", re.I)
 RE_DIR = re.compile(r"\s+in direzione\s+(.+?)\s*$")
 RE_TRA = re.compile(r"\btra\s+(.+?)\s+e\s+((?:\d|Svincolo|Allacciamento|Barriera|Area|Uscita|Stazione|Casello|Confine|Interconnessione|Bivio|Galleria|Km).+)$", re.I)
 RE_A = re.compile(r"\s(?:a|al)\s+(Svincolo|Allacciamento|Barriera|Area|Uscita|Stazione|Casello|Km|Confine|Interconnessione|Galleria|Bivio)\b(.*)$", re.I)
@@ -145,9 +149,15 @@ def scomponi(testo):
         if parola in low:
             r["tipo"] = tipo
             break
+    r["fine"] = None
     m = RE_ORA.search(testo)
     if m:
-        r["inizio"] = f"{m.group(1).zfill(2)}:{m.group(2)} {m.group(3)} {m.group(4)} {m.group(5)}"
+        g = m.groups()
+        mese, anno = g[3] or g[8], g[4] or g[9]       # "dalle 22:30 del 8 alle 06:00 del 12 dicembre 2026"
+        if mese and anno:
+            r["inizio"] = f"{g[0].zfill(2)}:{g[1]} {g[2]} {mese} {anno}"
+        if g[5]:
+            r["fine"] = f"{g[5].zfill(2)}:{g[6]} {g[7]} {g[8]} {g[9]}"
     resto = testo
     m = RE_DIR.search(resto)
     if m:
@@ -664,8 +674,42 @@ def main(percorsi):
             print(f"  {r['titolo']} | {r['testo'][:140]}{extra}")
 
 
+def casi_di_prova(percorsi, uscita):
+    """Segnalazioni vere dei campioni con il risultato atteso, per i test dell'app (FonteTrafficoCCISS)."""
+    col = Collocatore()
+    con = sqlite3.connect(DB)
+    righe = {r[0]: r[1:] for r in con.execute("SELECT id, id_autostrada, id_casello_direzione, parte FROM geometria")}
+    versione = json.load(open(os.path.join(ROOT, "data", "manifest.json")))["version"]
+    casi, viste = [], set()
+    for p in percorsi:
+        for v in leggi_feed(p):
+            if (v["titolo"], v["testo"]) in viste:
+                continue
+            viste.add((v["titolo"], v["testo"]))
+            r = col.colloca(v)
+            if r["esito"] == "strada non gestita" and not re.match(r"^(A\d|RA\d)", v["titolo"]):
+                continue
+            atteso = {"esito": r["esito"].split(":")[0], "tipo": r["tipo"], "inizio": r["inizio"], "fine": r["fine"],
+                      "direzione": r["direzione"], "punti": r["punti"]}
+            if r["esito"] == "ok":
+                gids = r.get("carreggiate") or [r["carreggiata"]]
+                atteso["carreggiate"] = [{"id_autostrada": righe[g][0], "id_casello_direzione": righe[g][1],
+                                          "parte": righe[g][2]} for g in gids]
+                atteso["verso"] = r["verso"]
+                if "metri" in r:
+                    atteso["metri"] = list(r["metri"])
+                atteso["km"] = list(r["km"]) if r.get("km") else None
+            casi.append({"titolo": v["titolo"], "testo": v["testo"], "atteso": atteso})
+    with open(uscita, "w") as f:
+        json.dump({"versione_database": versione, "nota": "metri lungo la carreggiata: tolleranza 300 m",
+                   "casi": casi}, f, ensure_ascii=False, indent=1)
+    print(f"{len(casi)} casi in {uscita}")
+
+
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--costruisci"]:      # prova: python3 tools/traffico_cciss.py --costruisci copia.sqlite
+    if sys.argv[1:2] == ["--casi"]:            # python3 tools/traffico_cciss.py --casi uscita.json campioni/*.xml
+        casi_di_prova(sys.argv[3:], sys.argv[2])
+    elif sys.argv[1:2] == ["--costruisci"]:      # prova: python3 tools/traffico_cciss.py --costruisci copia.sqlite
         c = sqlite3.connect(sys.argv[2])
         costruisci(c)
     else:
