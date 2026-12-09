@@ -61,7 +61,7 @@ def pulisci(s):
 
 PAROLE_VUOTE = {"svincolo", "allacciamento", "barriera", "di", "del", "della", "dello", "dei", "degli", "delle", "d",
                 "area", "servizio", "uscita", "stazione", "casello", "interconnessione", "per", "con", "la", "le", "il",
-                "lo", "al", "a", "e", "via", "ss", "sp", "sr", "nord", "sud", "est", "ovest", "raccordo", "bivio",
+                "lo", "al", "a", "e", "via", "ss", "sp", "sr", "raccordo", "gra", "entrata", "direzione", "bivio",
                 "galleria", "confine", "aut", "autostrada"}
 
 
@@ -106,7 +106,7 @@ def sigla_da_titolo(titolo):
         return "Dir A8", tl
     if re.search(r"\bviareggio lucca\b|\bdiramazione lucca", tl):
         return "Dir A11-A12", tl
-    if re.search(r"\b(diramazione|raccordo)\b", tl):
+    if re.search(r"\b(diramazione|raccordo|ramo)\b", tl):
         return None, tl          # altre diramazioni e raccordi che il database non ha
     m = re.match(r"^(A\d+|RA\d+)\b", t, re.I)
     if m:
@@ -196,13 +196,23 @@ class Carreggiata:
         self.m = [0.0]
         for a, b in zip(self.xy, self.xy[1:]):
             self.m.append(self.m[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        self.celle = {}
+        for i in range(len(self.xy) - 1):
+            (ax, ay), (bx, by) = self.xy[i], self.xy[i + 1]
+            for cx in range(int(min(ax, bx) // 2000), int(max(ax, bx) // 2000) + 1):
+                for cy in range(int(min(ay, by) // 2000), int(max(ay, by) // 2000) + 1):
+                    self.celle.setdefault((cx, cy), []).append(i)
         self.cippi = sorted((float(a), float(b)) for a, b in (c.split(":") for c in cippi.split(";") if c)) if cippi else []
 
     def proietta(self, lat, lon):
         """(distanza dal tracciato in m, metri lungo il tracciato)."""
         x, y = lon * self.kx, lat * self.ky
         best = (1e18, 0.0)
-        for i in range(len(self.xy) - 1):
+        cx, cy = int(x // 2000), int(y // 2000)
+        segmenti = {i for dx in (-1, 0, 1) for dy in (-1, 0, 1) for i in self.celle.get((cx + dx, cy + dy), ())}
+        if not segmenti:
+            return 1e9, 0.0
+        for i in segmenti:
             ax, ay = self.xy[i]
             bx, by = self.xy[i + 1]
             dx, dy = bx - ax, by - ay
@@ -214,10 +224,25 @@ class Carreggiata:
                 best = (d2, self.m[i] + t * math.sqrt(l2))
         return math.sqrt(best[0]), best[1]
 
+    def verso_km(self):
+        """+1 se i km del cartello crescono percorrendo la carreggiata, -1 se calano, 0 se non si sa."""
+        c = self.cippi
+        if len(c) >= 2 and c[-1][1] != c[0][1]:
+            return 1 if c[-1][1] > c[0][1] else -1
+        return 0
+
+    def avanti(self, m0, m1):
+        """m1 viene dopo m0 percorrendo la carreggiata (sull'anello: entro mezzo giro)."""
+        if self.anello:
+            return 0 < (m1 - m0) % self.m[-1] < self.m[-1] / 2
+        return m1 > m0
+
     def km(self, metri):
         c = self.cippi
         if not c:
             return None
+        if metri <= c[0][0]:
+            return c[0][1]
         if len(c) == 1:
             return c[0][1]
         for (m0, k0), (m1, k1) in zip(c, c[1:]):
@@ -243,21 +268,22 @@ class Collocatore:
             self.aut.setdefault(s, []).append((i, pulisci(n)))
         nomi_cas = dict(c.execute("SELECT id, nome FROM caselli"))
         self.carr = {}         # id_autostrada -> [Carreggiata]
-        for gid, ia, idir, parte, punti, cippi in c.execute(
-                "SELECT id, id_autostrada, id_casello_direzione, parte, punti, cippi FROM geometria"):
-            self.carr.setdefault(ia, []).append(Carreggiata(gid, ia, idir, parte, decodifica(punti), cippi,
-                                                            nomi_cas.get(idir, "")))
+        for gid, ia, idir, parte, punti, cippi, anello in c.execute(
+                "SELECT id, id_autostrada, id_casello_direzione, parte, punti, cippi, anello FROM geometria"):
+            cg = Carreggiata(gid, ia, idir, parte, decodifica(punti), cippi, nomi_cas.get(idir, ""))
+            cg.anello = bool(anello)
+            self.carr.setdefault(ia, []).append(cg)
         # luoghi con nome: svincoli e barriere OSM, aree di servizio, capolinea
         self.luoghi = []       # (chiave, nome, lat, lon, tipo)
         if os.path.exists(osm):
             with gzip.open(osm, "rt") as f:
                 for _id, tipo, nome, ref, lat, lon, dest in json.load(f)["nodi"]:
                     if nome:
-                        self.luoghi.append((chiave(nome), nome, lat, lon, tipo))
+                        self.luoghi.append((chiave(nome), nome, lat, lon, tipo, ref))
         for nome, lat, lon in c.execute("SELECT nome, lat, lon FROM aree_servizio WHERE lat IS NOT NULL"):
-            self.luoghi.append((chiave(nome), nome, lat, lon, "area"))
-        for nome, lat, lon in c.execute("SELECT nome, lat, lon FROM caselli"):
-            self.luoghi.append((chiave(nome), nome, lat, lon, "casello"))
+            self.luoghi.append((chiave(nome), nome, lat, lon, "area", ""))
+        for nome, lat, lon in c.execute("SELECT nome, lat, lon FROM caselli WHERE lat IS NOT NULL"):
+            self.luoghi.append((chiave(nome), nome, lat, lon, "casello", ""))
         self._cache = {}
 
     def autostrada(self, sigla, titolo_pulito):
@@ -269,18 +295,18 @@ class Collocatore:
 
     def luoghi_vicini(self, id_aut, raggio=400):
         """Luoghi con nome entro `raggio` m da una carreggiata dell'autostrada: [(chiave, nome, {carr.id: metri})]."""
-        if id_aut in self._cache:
-            return self._cache[id_aut]
+        if ("luoghi", id_aut) in self._cache:
+            return self._cache[("luoghi", id_aut)]
         carr = self.carr.get(id_aut, [])
         if not carr:
-            self._cache[id_aut] = []
+            self._cache[("luoghi", id_aut)] = []
             return []
         lat_min = min(p[0] for c in carr for p in c.p) - 0.01
         lat_max = max(p[0] for c in carr for p in c.p) + 0.01
         lon_min = min(p[1] for c in carr for p in c.p) - 0.01
         lon_max = max(p[1] for c in carr for p in c.p) + 0.01
         out = []
-        for k, nome, lat, lon, tipo in self.luoghi:
+        for k, nome, lat, lon, tipo, ref in self.luoghi:
             if not (lat_min <= lat <= lat_max and lon_min <= lon <= lon_max) or not k:
                 continue
             pos = {}
@@ -289,27 +315,102 @@ class Collocatore:
                 if d <= raggio:
                     pos[cg.id] = m
             if pos:
-                out.append((k, nome, pos, tipo))
-        self._cache[id_aut] = out
+                out.append((k, nome, pos, tipo, ref, lat, lon))
+        self._cache[("luoghi", id_aut)] = out
         return out
 
     def trova(self, id_aut, testo):
-        """Il luogo dell'autostrada che corrisponde a 'Svincolo Anagni - Fiuggi'."""
-        k = chiave(testo)
-        if not k:
-            return None
+        """Il luogo dell'autostrada che corrisponde a 'Svincolo Anagni - Fiuggi' (punteggio >= 0.8)."""
+        testo = re.sub(r"\(.*?\)", " ", testo)
+        varianti = [(chiave(testo), 1.0)]
+        for parte in re.split(r"\s*[:/]\s*|\s+-\s+|-", testo):
+            k = chiave(re.sub(r"\b(SS|SP|SR|SGC)\s?\d*\w*\b", " ", parte, flags=re.I))
+            if len(k) >= 4 and k != varianti[0][0]:
+                varianti.append((k, 0.95))
+        numero = re.match(r"^\s*(?:Svincolo|Uscita)\s+(\d+)\s*:", testo, re.I)
         best, voto = None, 0.0
-        for kk, nome, pos, tipo in self.luoghi_vicini(id_aut):
-            if kk == k:
-                v = 1.0
-            else:
-                v = difflib.SequenceMatcher(None, k, kk).ratio()
-                parole = set(k.split())
-                if parole and parole <= set(kk.split()):
-                    v = max(v, 0.9)
-            if v > voto:
-                best, voto = (kk, nome, pos, tipo), v
+        for kk, nome, pos, tipo, ref, lat, lon in self.luoghi_vicini(id_aut):
+            for k, peso in varianti:
+                if not k:
+                    continue
+                if kk == k:
+                    v = 1.0
+                else:
+                    v = difflib.SequenceMatcher(None, k, kk).ratio()
+                    q, o = set(k.split()), set(kk.split())
+                    if q <= o:
+                        v = max(v, 0.9)
+                    elif o <= q and len(kk) >= 5:
+                        v = max(v, 0.85)
+                v *= peso
+                if v > voto:
+                    best, voto = (kk, nome, self.su_tutte(id_aut, pos, lat, lon), tipo), v
+            if numero and ref == numero.group(1) and voto < 0.97:
+                best, voto = (kk, nome, self.su_tutte(id_aut, pos, lat, lon), tipo), 0.97
         return best if voto >= 0.8 else None
+
+    def su_tutte(self, id_aut, pos, lat, lon, raggio=2500):
+        """Un punto trovato su una carreggiata va riportato anche sull'altra (svincoli e barriere
+        di OSM a volte stanno su un lato solo, e i due sensi possono distare qualche centinaio di metri)."""
+        pos = dict(pos)
+        for cg in self.carr.get(id_aut, []):
+            if cg.id not in pos:
+                d, m = cg.proietta(lat, lon)
+                if d <= raggio:
+                    pos[cg.id] = m
+        return pos
+
+    BERSAGLI = [  # parole nel nome dell'allacciamento -> sigla dell'altra autostrada nel database
+        (r"diramazione roma nord", "Dir Roma Nord"), (r"diramazione roma sud", "Dir Roma Sud"),
+        (r"predosa", "Dir A26-A7"), (r"ravenna", "Dir A14"), (r"stroppiana|santhia", "Dir A26-A4"),
+        (r"g\.?r\.?a\b|raccordo anulare", "A90"), (r"tangenziale ovest di milano", "A50"),
+        (r"tangenziale nord di milano", "A52"), (r"tangenziale est di milano", "A51"),
+        (r"tessera", "A57"), (r"lucca", "Dir A11-A12"),
+    ]
+
+    def bersaglio(self, testo, sigla_propria):
+        low = testo.lower()
+        for regola, sig in self.BERSAGLI:
+            if re.search(regola, low) and sig != sigla_propria and sig in self.aut:
+                return sig
+        for n in re.findall(r"\bA\s?0*(\d{1,2})\b", testo):
+            sig = "A" + n
+            if sig != sigla_propria and sig in self.aut:
+                return sig
+        return None
+
+
+    def incrocio(self, id_aut, sigla_altra):
+        """Punti in cui le carreggiate di id_aut passano a meno di 1,5 km dall'altra autostrada
+        (possono essere più d'uno: la Tangenziale Nord di Milano tocca l'A4 a Rho e a Sesto).
+        Restituisce una lista di {carr.id: metri}."""
+        chiave_c = (id_aut, sigla_altra)
+        if chiave_c in self._cache:
+            return self._cache[chiave_c]
+        punti = [p for ia, _ in self.aut[sigla_altra] for cg in self.carr.get(ia, []) for p in cg.p]
+        contatti = []   # (distanza, lat, lon)
+        for cg in self.carr.get(id_aut, []):
+            vicini = []
+            for lat, lon in punti:
+                d, m = cg.proietta(lat, lon)
+                if d < 1500:
+                    vicini.append((m, d, lat, lon))
+            vicini.sort()
+            gruppo = []
+            for x in vicini + [(1e12, 0, 0, 0)]:
+                if gruppo and x[0] - gruppo[-1][0] > 3000:
+                    _, d, lat, lon = min(gruppo, key=lambda g: g[1])
+                    contatti.append((d, lat, lon))
+                    gruppo = []
+                gruppo.append(x)
+        risultati = []
+        for d, lat, lon in sorted(contatti):
+            pos = self.su_tutte(id_aut, {}, lat, lon, raggio=3000)
+            if pos and not any(all(abs(pos[k] - r[k]) < 3000 for k in pos if k in r) and set(pos) & set(r)
+                               for r in risultati):
+                risultati.append(pos)
+        self._cache[chiave_c] = risultati
+        return risultati
 
     def colloca(self, voce):
         sigla, tl = sigla_da_titolo(voce["titolo"])
@@ -323,22 +424,41 @@ class Collocatore:
             return r
         r["id_autostrada"] = ia
         posizioni = []   # per ogni punto: {carr.id: metri}
+        candidati = []   # per ogni punto: (scostamento, [possibili {carr.id: metri}])
         for p in r["punti"]:
             off, nome = scostamento(p)
+            opzioni = []
             if nome.lower().startswith("km"):
                 try:
                     km = float(re.sub(r"[^\d,.]", "", nome).replace(",", "."))
                 except ValueError:
                     km = None
                 pos = {cg.id: cg.metri_da_km(km) for cg in self.carr[ia]} if km is not None else {}
-                pos = {k: v for k, v in pos.items() if v is not None}
+                opzioni = [{k: v for k, v in pos.items() if v is not None}]
             else:
-                t = self.trova(ia, nome)
-                pos = dict(t[2]) if t else {}
-            if not pos:
+                allacc = re.match(r"^(Allacciamento|Interconnessione|Interscambio)\b", nome, re.I)
+                altra = self.bersaglio(nome, sigla) if allacc or re.search(r"\bA\s?\d", nome) else None
+                if altra:
+                    opzioni = self.incrocio(ia, altra)
+                if not opzioni:
+                    t = self.trova(ia, nome)
+                    opzioni = [dict(t[2])] if t else []
+                if not opzioni and not allacc:
+                    altra = self.bersaglio(nome, sigla)
+                    opzioni = self.incrocio(ia, altra) if altra else []
+            opzioni = [o for o in opzioni if o]
+            if not opzioni:
                 r["esito"] = f"punto non trovato: {nome}"
                 return r
-            posizioni.append({k: v + off for k, v in pos.items()})
+            candidati.append((off, opzioni))
+        for i, (off, opzioni) in enumerate(candidati):
+            scelta_o = opzioni[0]
+            if len(opzioni) > 1 and len(candidati) > 1:
+                altro = candidati[1 - i][1][0] if i < 2 else candidati[0][1][0]
+                scelta_o = min(opzioni, key=lambda o: min((abs(o[k] - altro[k]) for k in o if k in altro),
+                                                          default=1e12))
+            # "N km prima/dopo X" segue la progressiva dei km dell'autostrada, non il senso di marcia
+            posizioni.append({k: v + off * (self.cg(ia, k).verso_km() or 1) for k, v in scelta_o.items()})
         if not posizioni and r["km"] is not None:
             pos = {cg.id: cg.metri_da_km(r["km"]) for cg in self.carr[ia]}
             posizioni.append({k: v for k, v in pos.items() if v is not None})
@@ -349,25 +469,43 @@ class Collocatore:
         scelta = None
         comuni = set(posizioni[0]).intersection(*posizioni[1:]) if len(posizioni) > 1 else set(posizioni[0])
         if len(posizioni) > 1:
-            avanti = [c for c in comuni if posizioni[0][c] < posizioni[1][c]]
+            avanti = [c for c in comuni if self.cg(ia, c).avanti(posizioni[0][c], posizioni[1][c])]
             if len(avanti) == 1:
                 scelta = avanti[0]
         if scelta is None and r["direzione"]:
             scelta = self.da_direzione(ia, comuni, posizioni[0], r["direzione"])
         if scelta is None and len(comuni) == 1:
             scelta = next(iter(comuni))
+        if scelta is None and len(posizioni) == 1 and len(comuni) > 1 and not self.ha_verso(r["direzione"]):
+            r.update(esito="ok", verso="entrambe le direzioni", carreggiate=sorted(comuni),
+                     km=tuple(self.cg(ia, c).km(posizioni[0][c]) for c in sorted(comuni))[:1] * 2)
+            return r
         if scelta is None:
             r["esito"] = "verso non riconosciuto" if comuni else "punti su carreggiate diverse"
             r["carreggiate_possibili"] = sorted(comuni)
             return r
-        cg = next(c for c in self.carr[ia] if c.id == scelta)
+        cg = self.cg(ia, scelta)
         ms = sorted(p[scelta] for p in posizioni)
         r.update(esito="ok", carreggiata=scelta, verso=cg.nome_dir, metri=(round(ms[0]), round(ms[-1])),
                  km=(cg.km(ms[0]), cg.km(ms[-1])))
         return r
 
+    @staticmethod
+    def ha_verso(direzione):
+        """'In Uscita', 'In Entrata' o niente: il CCISS non dice la carreggiata."""
+        return bool(direzione) and not re.match(r"^in\s+(uscita|entrata)$", direzione, re.I)
+
+    def cg(self, ia, gid):
+        return next(c for c in self.carr[ia] if c.id == gid)
+
     def da_direzione(self, ia, comuni, pos0, direzione):
         """'in direzione Napoli': la carreggiata il cui capolinea, o un luogo più avanti, si chiama così."""
+        opposta = bool(re.match(r"^da\s", direzione, re.I))
+        if opposta:
+            direzione = direzione[3:]
+            if len(comuni) == 2:
+                una = self.da_direzione(ia, comuni, pos0, direzione)
+                return next(iter(comuni - {una})) if una else None
         k = chiave(direzione)
         if not k:
             return None
@@ -375,11 +513,19 @@ class Collocatore:
             if c.id in comuni and (k in chiave(c.nome_dir) or chiave(c.nome_dir) in k):
                 return c.id
         t = self.trova(ia, direzione)
-        if t:
-            avanti = [c for c in comuni if c in t[2] and t[2][c] > pos0[c]]
+        bersagli = [dict(t[2])] if t else []
+        altra = self.bersaglio(direzione, None)
+        if altra and self.aut_sigla(ia) != altra:
+            bersagli.append(self.incrocio(ia, altra))
+        for pos in bersagli:
+            avanti = [c for c in comuni if c in pos and abs(pos[c] - pos0[c]) > 300
+                      and self.cg(ia, c).avanti(pos0[c], pos[c])]
             if len(avanti) == 1:
                 return avanti[0]
         return None
+
+    def aut_sigla(self, ia):
+        return next((s for s, lst in self.aut.items() if any(i == ia for i, _ in lst)), None)
 
 
 def main(percorsi):

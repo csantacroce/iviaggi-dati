@@ -314,6 +314,7 @@ def costruisci(con, log=print):
     log(f"Geometria: rete OSM con {len(cache['vie'])} vie, {len(rete.pt)} nodi.")
     autostrade = {r[0]: r[1:] for r in con.execute("SELECT id, sigla, nome, tipo FROM autostrade")}
     nomi_caselli = {r[0]: r[1] for r in con.execute("SELECT id, nome FROM caselli")}
+    coord_caselli = {r[0]: (r[1], r[2]) for r in con.execute("SELECT id, lat, lon FROM caselli WHERE lat IS NOT NULL")}
     aree = defaultdict(list)
     for r in con.execute("""SELECT id, nome, lat, lon, id_autostrada, id_casello_direzione, km, km_cippo FROM aree_servizio
                             WHERE lat IS NOT NULL AND lon IS NOT NULL AND id_autostrada IS NOT NULL
@@ -491,9 +492,16 @@ def costruisci(con, log=print):
                     report.append(f"  {nome_k}: salto di {dist(pts[-1], tp[0]):.0f} m presso {area['nome']}")
                 pts += tp[1:] if dist(pts[-1], tp[0]) < 1 else tp
                 segni.append((len(pts) - 1, area))
-            if not anello and not parte.get("ramo") and k < len(parti) - 1:
+            if not anello and not parte.get("ramo"):
+                # 9/12/2026: anche dopo l'ultima area si prosegue fino al casello di arrivo (prima il tracciato
+                # finiva all'ultima area: A27 verso Belluno, A24 verso Teramo... e il Traffico e la Posizione
+                # non trovavano gli svincoli in fondo). Ci si ferma a 1,5 km dal capolinea, se ha le coordinate.
                 e = parte["tratte"][-1][2] if parte["tratte"] else s0
-                avanti = estendi(rete, e[2], rotta(rete.pt[e[1]], rete.pt[e[2]]), refs, 40000, True)
+                ultima = k == len(parti) - 1
+                fine = coord_caselli.get(d) if ultima else None
+                stop = (lambda q, f=fine: dist(q, f) < 1500) if fine else None
+                avanti = estendi(rete, e[2], rotta(rete.pt[e[1]], rete.pt[e[2]]), refs, 80000 if ultima else 40000,
+                                 True, stop)
                 pts += [rete.pt[e[2]]] + [rete.pt[n] for n in avanti]
             parte["pt"], parte["segni"] = pts, segni
         parti = [p for p in parti if "pt" in p]
