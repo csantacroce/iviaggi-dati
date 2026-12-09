@@ -16,7 +16,6 @@ Uscita: per ogni segnalazione autostrada, carreggiata, metri e km di inizio e fi
 
 Uso: python3 tools/traffico_cciss.py campioni/feed/*.xml   (stampa il riepilogo e i casi non riconosciuti)
 """
-import difflib
 import gzip
 import html
 import json
@@ -53,10 +52,32 @@ RE_OFFSET = re.compile(r"^([\d.,]+)\s*(km|m)\s+(dopo|prima di|prima)\s+(.+)$", r
 RE_KM = re.compile(r"\bal\s+km\s+([\d.,]+)", re.I)
 
 
+ABBREVIAZIONI = [(r"\bs\.\s*", "san "), (r"\bss\.\s*", "santi "), (r"\bv\.\s*le\b", "viale"),
+                 (r"\bc\.\s*le\b", "centrale"), (r"\bp\.\s*le\b", "piazzale"), (r"\bmi\b", "milano"),
+                 (r"\bto\b", "torino"), (r"\bge\b", "genova"), (r"\bbz\b", "bolzano")]
+
+
 def pulisci(s):
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    for regola, sost in ABBREVIAZIONI:
+        s = re.sub(regola, sost, s)
     s = re.sub(r"[^a-z0-9]+", " ", s)
     return " ".join(s.split())
+
+
+def somiglianza(a, b):
+    """1 - distanza di Levenshtein / lunghezza maggiore (stessa formula nell'app)."""
+    if a == b:
+        return 1.0
+    if not a or not b:
+        return 0.0
+    prec = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prec[j] + 1, cur[j - 1] + 1, prec[j - 1] + (ca != cb)))
+        prec = cur
+    return 1.0 - prec[-1] / max(len(a), len(b))
 
 
 PAROLE_VUOTE = {"svincolo", "allacciamento", "barriera", "di", "del", "della", "dello", "dei", "degli", "delle", "d",
@@ -261,8 +282,12 @@ class Carreggiata:
 
 
 class Collocatore:
-    def __init__(self, db=DB, osm=OSM_SVINCOLI):
-        c = sqlite3.connect(db)
+    def __init__(self, db=DB, osm=OSM_SVINCOLI, da_tabelle=None):
+        c = db if isinstance(db, sqlite3.Connection) else sqlite3.connect(db)
+        ci_sono = c.execute("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('traffico_luoghi', "
+                            "'traffico_incroci')").fetchone()[0] == 2
+        # come farà l'app: luoghi e incroci letti dalle tabelle del database (se ci sono)
+        self.da_tabelle = ci_sono if da_tabelle is None else da_tabelle
         self.aut = {}          # sigla -> [(id, nome)]
         for i, s, n in c.execute("SELECT id, sigla, nome FROM autostrade"):
             self.aut.setdefault(s, []).append((i, pulisci(n)))
@@ -285,13 +310,21 @@ class Collocatore:
         for nome, lat, lon in c.execute("SELECT nome, lat, lon FROM caselli WHERE lat IS NOT NULL"):
             self.luoghi.append((chiave(nome), nome, lat, lon, "casello", ""))
         self._cache = {}
+        if self.da_tabelle:
+            def pos(t):
+                return {int(a): float(b) for a, b in (x.split(":") for x in t.split(";") if x)}
+            for ia, k, nome, ref, tipo, p in c.execute(
+                    "SELECT id_autostrada, chiave, nome, ref, tipo, posizioni FROM traffico_luoghi ORDER BY id"):
+                self._cache.setdefault(("luoghi", ia), []).append((k, nome, pos(p), tipo, ref or "", None, None))
+            for ia, sig, p in c.execute("SELECT id_autostrada, sigla_altra, posizioni FROM traffico_incroci ORDER BY id"):
+                self._cache.setdefault((ia, sig), []).append(pos(p))
 
     def autostrada(self, sigla, titolo_pulito):
         cand = self.aut.get(sigla) or []
         if len(cand) <= 1:
             return cand[0][0] if cand else None
         # stessa sigla per due autostrade (A12): scegli quella col nome più simile al titolo
-        return max(cand, key=lambda x: difflib.SequenceMatcher(None, x[1], titolo_pulito).ratio())[0]
+        return max(cand, key=lambda x: somiglianza(x[1], titolo_pulito))[0]
 
     def luoghi_vicini(self, id_aut, raggio=400):
         """Luoghi con nome entro `raggio` m da una carreggiata dell'autostrada: [(chiave, nome, {carr.id: metri})]."""
@@ -336,7 +369,7 @@ class Collocatore:
                 if kk == k:
                     v = 1.0
                 else:
-                    v = difflib.SequenceMatcher(None, k, kk).ratio()
+                    v = somiglianza(k, kk)
                     q, o = set(k.split()), set(kk.split())
                     if q <= o:
                         v = max(v, 0.9)
@@ -353,6 +386,8 @@ class Collocatore:
         """Un punto trovato su una carreggiata va riportato anche sull'altra (svincoli e barriere
         di OSM a volte stanno su un lato solo, e i due sensi possono distare qualche centinaio di metri)."""
         pos = dict(pos)
+        if lat is None:
+            return pos
         for cg in self.carr.get(id_aut, []):
             if cg.id not in pos:
                 d, m = cg.proietta(lat, lon)
@@ -387,6 +422,8 @@ class Collocatore:
         chiave_c = (id_aut, sigla_altra)
         if chiave_c in self._cache:
             return self._cache[chiave_c]
+        if self.da_tabelle:
+            return []
         punti = [p for ia, _ in self.aut[sigla_altra] for cg in self.carr.get(ia, []) for p in cg.p]
         contatti = []   # (distanza, lat, lon)
         for cg in self.carr.get(id_aut, []):
@@ -528,6 +565,78 @@ class Collocatore:
         return next((s for s, lst in self.aut.items() if any(i == ia for i, _ in lst)), None)
 
 
+SCHEMA = """
+CREATE TABLE traffico_luoghi (
+  id INTEGER PRIMARY KEY,
+  id_autostrada INTEGER NOT NULL,
+  chiave TEXT NOT NULL,      -- nome normalizzato (vedi chiave()): è quello che si confronta col testo del CCISS
+  nome TEXT NOT NULL,        -- nome come in OpenStreetMap o nel database
+  ref TEXT,                  -- numero dell'uscita (GRA, tangenziali) se c'è
+  tipo TEXT NOT NULL,        -- svincolo, barriera, area, casello
+  posizioni TEXT NOT NULL    -- "id_geometria:metri;..." posizione lungo ogni carreggiata vicina
+);
+CREATE TABLE traffico_incroci (
+  id INTEGER PRIMARY KEY,
+  id_autostrada INTEGER NOT NULL,
+  sigla_altra TEXT NOT NULL, -- l'altra autostrada (sigla come in autostrade.sigla)
+  posizioni TEXT NOT NULL    -- "id_geometria:metri;..." dove le carreggiate passano più vicino all'altra
+);
+CREATE INDEX traffico_luoghi_aut ON traffico_luoghi (id_autostrada);
+CREATE INDEX traffico_incroci_aut ON traffico_incroci (id_autostrada, sigla_altra);
+"""
+
+
+def costruisci(con, osm=OSM_SVINCOLI, log=print):
+    """Tabelle traffico_luoghi e traffico_incroci (9/12/2026) per collocare nell'app le segnalazioni del CCISS.
+    Richiede la tabella geometria già costruita nello stesso database."""
+    con.executescript("DROP TABLE IF EXISTS traffico_luoghi; DROP TABLE IF EXISTS traffico_incroci;")
+    if not os.path.exists(osm):
+        log("Traffico: manca source/osm_svincoli.json.gz, salto.")
+        return None
+    col = Collocatore(con, osm, da_tabelle=False)
+    con.executescript(SCHEMA)
+
+    def testo(pos):
+        return ";".join(f"{k}:{round(v)}" for k, v in sorted(pos.items()))
+    n_luoghi = n_incroci = 0
+    for sigla, lst in sorted(col.aut.items()):
+        for ia, _ in lst:
+            if not col.carr.get(ia):
+                continue
+            tenuti = []
+            for k, nome, pos, tipo, ref, lat, lon in col.luoghi_vicini(ia):
+                pos = col.su_tutte(ia, pos, lat, lon)
+                doppio = any(t[0] == k and t[3] == ref and all(abs(pos[c] - t[2][c]) < 1000 for c in pos if c in t[2])
+                             and set(pos) & set(t[2]) for t in tenuti)
+                if not doppio:
+                    tenuti.append((k, nome, pos, ref, tipo))
+            for k, nome, pos, ref, tipo in tenuti:
+                con.execute("INSERT INTO traffico_luoghi (id_autostrada, chiave, nome, ref, tipo, posizioni) "
+                            "VALUES (?,?,?,?,?,?)", (ia, k, nome, ref or None, tipo, testo(pos)))
+            n_luoghi += len(tenuti)
+    # incroci tra autostrade i cui tracciati si avvicinano (riquadri sovrapposti)
+    riquadri = {}
+    for ia, cgs in col.carr.items():
+        pts = [p for cg in cgs for p in cg.p]
+        riquadri[ia] = (min(p[0] for p in pts) - 0.02, max(p[0] for p in pts) + 0.02,
+                        min(p[1] for p in pts) - 0.03, max(p[1] for p in pts) + 0.03)
+    sigla_di = {ia: s for s, lst in col.aut.items() for ia, _ in lst}
+    for ia in sorted(col.carr):
+        for altra in sorted({sigla_di[j] for j in col.carr if sigla_di.get(j) != sigla_di.get(ia)}):
+            r0 = riquadri[ia]
+            if not any(r0[0] <= riquadri[j][1] and riquadri[j][0] <= r0[1] and r0[2] <= riquadri[j][3]
+                       and riquadri[j][2] <= r0[3] for j, _ in col.aut[altra] if j in riquadri):
+                continue
+            for pos in col.incrocio(ia, altra):
+                con.execute("INSERT INTO traffico_incroci (id_autostrada, sigla_altra, posizioni) VALUES (?,?,?)",
+                            (ia, altra, testo(pos)))
+                n_incroci += 1
+    con.commit()
+    msg = f"Traffico: {n_luoghi} svincoli, barriere e aree sulle carreggiate; {n_incroci} incroci tra autostrade."
+    log(msg)
+    return msg
+
+
 def main(percorsi):
     col = Collocatore()
     tot, esiti, viste = 0, {}, set()
@@ -556,4 +665,8 @@ def main(percorsi):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    if sys.argv[1:2] == ["--costruisci"]:      # prova: python3 tools/traffico_cciss.py --costruisci copia.sqlite
+        c = sqlite3.connect(sys.argv[2])
+        costruisci(c)
+    else:
+        main(sys.argv[1:])

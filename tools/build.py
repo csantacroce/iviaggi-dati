@@ -381,6 +381,16 @@ def main():
                 print("Geometria:", e)
                 check.execute("DROP TABLE IF EXISTS geometria")
                 check.commit()
+            # 9/12/2026: svincoli e incroci lungo le carreggiate per la sezione Traffico (feed CCISS); senza, l'app non colloca le segnalazioni.
+            try:
+                if check.execute("SELECT COUNT(*) FROM sqlite_master WHERE name = 'geometria'").fetchone()[0]:
+                    from traffico_cciss import costruisci as costruisci_traffico
+                    costruisci_traffico(check)
+            except Exception as e:
+                pb.warn(f"Tabelle del traffico non costruite: {e}")
+                print("Traffico:", e)
+                check.executescript("DROP TABLE IF EXISTS traffico_luoghi; DROP TABLE IF EXISTS traffico_incroci;")
+                check.commit()
             # 20/11/2026: catalogo veicoli (tabella veicoli) per le Impostazioni veicolo; se manca l'app chiede i dati a mano.
             try:
                 from veicoli import costruisci as costruisci_veicoli
@@ -451,6 +461,13 @@ def main():
         for r in g.execute("SELECT id_autostrada, id_casello_direzione, parte, punti, aree, cippi, anello FROM geometria ORDER BY 1, 2, 3"):
             h.update(repr(r).encode())
         new_hash = h.hexdigest()
+    # e le tabelle del traffico (9/12/2026)
+    for tab in ("traffico_luoghi", "traffico_incroci"):
+        if g.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?", (tab,)).fetchone()[0]:
+            h = hashlib.sha256(new_hash.encode())
+            for r in g.execute(f"SELECT * FROM {tab} ORDER BY id"):
+                h.update(repr(r).encode())
+            new_hash = h.hexdigest()
     # anche il catalogo veicoli è fuori dallo schema dell'Excel
     if g.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='veicoli'").fetchone()[0]:
         h = hashlib.sha256(new_hash.encode())
