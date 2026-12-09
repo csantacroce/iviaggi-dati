@@ -1,0 +1,29 @@
+HTTP/1.1 200 OK
+Date: Wed, 09 Dec 2026 04:39:17 GMT
+Server: Apache/2.4.6 (Red Hat)
+Set-Cookie: HTTP_residenzaProvincia=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_mail=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_codcustomercare=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_description=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_provinciaDatiAzienda=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_sesso=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_nome=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_numeroPatente=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_partitaiva=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_codiceFiscale=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_cdu=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_oldsunportaluid=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_stato=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_dataScadenzaPatente=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_statoStrongAuthentication=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_cognome=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_uid=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_SESSIONITIPOACCESSO=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+Set-Cookie: HTTP_SESSION_ATTR_TOKEN=;Max-Age=0;Expires=Thu, 01-Jan-1970 00:00:01 GMT;Path=/
+X-Frame-Options: SAMEORIGIN
+Content-Type: application/xml;charset=UTF-8
+Connection: close
+Transfer-Encoding: chunked
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Permitted-Cross-Domain-Policies: none
+
