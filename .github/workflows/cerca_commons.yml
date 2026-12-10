@@ -1,0 +1,35 @@
+# 10/12/2026: cerca file su Wikimedia Commons (loghi, immagini) e li mette nel ramo "provini" (cartella commons),
+# perché la shell di Claude non raggiunge Wikimedia. Solo a mano; non tocca dati né sito.
+name: Cerca file su Commons
+on:
+  workflow_dispatch:
+    inputs:
+      termini:
+        description: 'Termini di ricerca separati da ";"'
+        required: true
+permissions:
+  contents: write
+jobs:
+  cerca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cerca e scarica
+        env:
+          TERMINI: ${{ inputs.termini }}
+        run: |
+          IFS=';' read -ra ARGS <<< "$TERMINI"
+          python tools/cerca_commons.py "${ARGS[@]}"
+      - name: Pubblica nel ramo "provini"
+        run: |
+          cd provini
+          git init -q -b provini
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "File cercati su Commons"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" provini
