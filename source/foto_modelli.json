@@ -1280,9 +1280,15 @@
   "provato": "2026-11-20"
  },
  "DR|EVO3": {
-  "file": null,
-  "motivo": "immagine non libera o non su Commons (DR_Automobiles_logo.svg)",
-  "provato": "2026-11-20"
+  "autore": "Calreyn88",
+  "cercato": "scelta a mano",
+  "file": "dr__evo3__9d0481.jpg",
+  "file_commons": "File:DR Automobiles EVO 3.jpg",
+  "licenza": "CC BY 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:DR_Automobiles_EVO_3.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by/4.0"
  },
  "DR|EVO4": {
   "file": null,
@@ -1290,9 +1296,15 @@
   "provato": "2026-11-20"
  },
  "DR|EVO7": {
-  "file": null,
-  "motivo": "immagine non libera o non su Commons (DR_Automobiles_logo.svg)",
-  "provato": "2026-11-20"
+  "autore": "AbacRiot",
+  "cercato": "scelta a mano",
+  "file": "dr__evo7__3238dc.jpg",
+  "file_commons": "File:EVO 7 1.5 Turbo DCT.jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:EVO_7_1.5_Turbo_DCT.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
  "DS|DS 3": {
   "anno": 2025,
@@ -4579,19 +4591,37 @@
   "provato": "2026-11-20"
  },
  "Sportequipe|6": {
-  "file": null,
-  "motivo": "nessuna pagina (en:Sportequipe 6, it:Sportequipe 6)",
-  "provato": "2026-11-20"
+  "autore": "Seqistar",
+  "cercato": "scelta a mano",
+  "file": "sportequipe__6__53ecaa.jpg",
+  "file_commons": "File:Sportequipe S6 1.jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:Sportequipe_S6_1.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
  "Sportequipe|7": {
-  "file": null,
-  "motivo": "nessuna pagina (en:Sportequipe 7, it:Sportequipe 7)",
-  "provato": "2026-11-20"
+  "autore": "Seqistar",
+  "cercato": "scelta a mano",
+  "file": "sportequipe__7__02a79d.jpg",
+  "file_commons": "File:Sportequipe S7 2023 1.jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:Sportequipe_S7_2023_1.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
  "Sportequipe|8H": {
-  "file": null,
-  "motivo": "nessuna pagina (en:Sportequipe 8H, it:Sportequipe 8H)",
-  "provato": "2026-11-20"
+  "autore": "Seqistar",
+  "cercato": "scelta a mano",
+  "file": "sportequipe__8h__64496f.jpg",
+  "file_commons": "File:Sportequipe S8 PHEV 1.jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:Sportequipe_S8_PHEV_1.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
  "Sportequipe|Ich-X K3": {
   "file": null,
