@@ -252,9 +252,15 @@
   "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
  "Audi|Q3 e-tron": {
-  "file": null,
-  "motivo": "nessuna delle 1 foto ha la forma di un'auto dopo il ritaglio",
-  "provato": "2026-11-20"
+  "autore": "LuvsMG481",
+  "cercato": "scelta a mano",
+  "file": "audi__q3_e_tron__af6f67.jpg",
+  "file_commons": "File:2025 Audi Q3 35 TFSI S-Line front (Hertz).jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:2025_Audi_Q3_35_TFSI_S-Line_front_(Hertz).jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
  "Audi|Q4": {
   "anno": 2026,
@@ -2429,9 +2435,17 @@
   "provato": "2026-11-20"
  },
  "KG Mobility|Ssangyong Torres": {
-  "file": null,
-  "motivo": "nessuna pagina (en:KG Mobility Ssangyong Torres, it:KG Mobility Ssangyong Torres)",
-  "provato": "2026-11-20"
+  "archivio": "flickr",
+  "autore": "Rutger van der Maar",
+  "cercato": "scelta a mano",
+  "file": "kg_mobility__ssangyong_torres__63ae07.jpg",
+  "file_commons": "openverse:3ce7a4d2-2663-4491-a6ae-cbb6aed07fca",
+  "licenza": "CC BY 2.0",
+  "pagina_commons": "https://www.flickr.com/photos/83468718@N06/53210952260",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "titolo": "2023 SsangYong Torres 1.5 GDI Turbo",
+  "url_licenza": "https://creativecommons.org/licenses/by/2.0/"
  },
  "Kia|Ceed": {
   "anno": 2026,
@@ -2625,6 +2639,17 @@
   "stile": "studio-scuro-2",
   "url_licenza": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
  },
+ "Lancia|Gamma": {
+  "autore": "Abra65",
+  "cercato": "scelta a mano",
+  "file": "lancia__gamma__b3f059.jpg",
+  "file_commons": "File:2026 Lancia Gamma EV front.jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:2026_Lancia_Gamma_EV_front.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
  "Lancia|Ypsilon": {
   "anno": 2024,
   "autore": "Mihnea Lazăr",
@@ -2634,6 +2659,17 @@
   "licenza": "CC BY-SA 4.0",
   "pagina_commons": "https://commons.wikimedia.org/wiki/File:Lancia_Ypsilon_(2024)_Front_1_(cropped).jpg",
   "provato": "2026-12-05",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ "Lancia|Ypsilon (2011–2024)": {
+  "autore": "Corvettec6r",
+  "cercato": "scelta a mano",
+  "file": "lancia__ypsilon_20112024__581aeb.jpg",
+  "file_commons": "File:2018 Lancia Ypsilon 1.2 Fire facelift.jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:2018_Lancia_Ypsilon_1.2_Fire_facelift.jpg",
+  "provato": "2026-12-10",
   "stile": "originale-960",
   "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
@@ -4449,9 +4485,15 @@
   "url_licenza": "https://creativecommons.org/licenses/by/4.0"
  },
  "Smart|#1": {
-  "file": null,
-  "motivo": "immagine non libera o non su Commons (Smart_2022.svg)",
-  "provato": "2026-11-20"
+  "autore": "Harvey Bold",
+  "cercato": "scelta a mano",
+  "file": "smart__1__d523c7.jpg",
+  "file_commons": "File:2023 Smart 1 Premium EV - 66kWh (271PS) Electric - Future Green - 02-2024, Front.jpg",
+  "licenza": "CC BY 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:2023_Smart_1_Premium_EV_-_66kWh_(271PS)_Electric_-_Future_Green_-_02-2024,_Front.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by/4.0"
  },
  "Smart|#3": {
   "anno": 2026,
