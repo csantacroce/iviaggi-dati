@@ -36,6 +36,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 CACHE_ADEME = os.path.join(ROOT, "source", "veicoli_ademe.json.gz")
 CACHE_EEA = os.path.join(ROOT, "source", "veicoli_eea.json.gz")
 TRIGGER = os.path.join(ROOT, "source", "aggiorna_veicoli")
+# 10/12/2026: versioni che ADEME ed EEA non hanno ancora (nuovi modelli), prese a mano dalle fonti delle case,
+# e correzioni (generazioni da separare, potenza di sistema dichiarata dalla casa). Ogni riga ha il suo link.
+MANUALI = os.path.join(ROOT, "source", "veicoli_manuali.csv")
+CORREZIONI = os.path.join(ROOT, "source", "veicoli_correzioni.csv")
 GIORNI = 30
 ADEME = "https://data.ademe.fr/data-fair/api/v1/datasets/ademe-car-labelling/lines"
 EEA = "https://discodata.eea.europa.eu/sql"
@@ -378,7 +382,7 @@ def alimentazione_eea(ft, fm):
     return "Ibrida benzina" if fm == "H" else "Benzina"
 
 
-def motore_testo(cc, kw, alimentazione, versione=None):
+def motore_testo(cc, kw, alimentazione, versione=None, cv_dichiarati=None):
     """"1.2 Ibrida benzina 136 CV", "Elettrica 156 CV". Cilindrata e cavalli come li scrive la casa quando la
     descrizione commerciale li riporta (2143 cm³ = "2.2 Diesel", 148 kW = "200 CV"; Yaris Hybrid 116 CV e non
     i 92 del solo motore termico), altrimenti calcolati."""
@@ -393,6 +397,8 @@ def motore_testo(cc, kw, alimentazione, versione=None):
         m = re.search(r"\((\d+) CV\)", versione or "")
         if m and 20 <= int(m.group(1)) <= 2000:
             cv = int(m.group(1))   # per le ibride è la potenza di sistema, quella che conosce chi guida
+        if cv_dichiarati:
+            cv = int(cv_dichiarati)
         parti.append(f"{cv} CV")
     return " ".join(parti)
 
@@ -568,6 +574,52 @@ def nomi_brevi(righe):
                 r["allestimento"] += " · " + r["cambio"]
 
 
+def _csv(path):
+    import csv
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8", newline="") as f:
+        return [r for r in csv.DictReader(f) if (r.get("marca") or "").strip()]
+
+
+def righe_manuali():
+    """Versioni da source/veicoli_manuali.csv (fonte = link della casa o della prova)."""
+    uscita = []
+    for r in _csv(MANUALI):
+        uscita.append(dict(
+            marca=r["marca"].strip(), modello=r["modello"].strip(), versione=None,
+            alimentazione=r["alimentazione"].strip(), cilindrata=int(_num(r["cilindrata"])) if _num(r["cilindrata"]) else None,
+            kw=int(_num(r["kw"])) if _num(r["kw"]) else None, cambio=(r.get("cambio") or "").strip() or None,
+            consumo_misto=_num(r["consumo_misto"]), consumo_extra_alto=_num(r["consumo_extra_alto"]),
+            consumo_elettrico=_num(r["consumo_elettrico"]),
+            autonomia_elettrica=int(_num(r["autonomia_elettrica"])) if _num(r["autonomia_elettrica"]) else None,
+            immatricolate_it=None, fonte="Casa: " + r["fonte"].strip(),
+            motore_fisso=(r.get("motore") or "").strip() or None, cv=_num(r.get("cv"))))
+    return uscita
+
+
+def applica_correzioni(righe):
+    """Correzioni da source/veicoli_correzioni.csv: per marca, modello, alimentazione (vuota = tutte) e kW
+    (vuoti = senza limite) cambia il nome del modello (generazione precedente) e/o i CV mostrati."""
+    regole = _csv(CORREZIONI)
+    for r in righe:
+        for c in regole:
+            if norm(c["marca"]) != norm(r["marca"]) or norm(c["modello"]) != norm(r["modello"]):
+                continue
+            if (c.get("alimentazione") or "").strip() and c["alimentazione"].strip() != r["alimentazione"]:
+                continue
+            kw = r["kw"] or 0
+            if _num(c.get("kw_da")) and kw < _num(c["kw_da"]):
+                continue
+            if _num(c.get("kw_a")) and kw > _num(c["kw_a"]):
+                continue
+            if (c.get("cv") or "").strip():
+                r["cv"] = _num(c["cv"])
+            if (c.get("nuovo_modello") or "").strip():
+                r["modello"] = c["nuovo_modello"].strip()
+            break
+
+
 def costruisci(con):
     """Tabella veicoli nel database dell'app. Restituisce un riassunto (o None se mancano i dati)."""
     ademe = _leggi_cache(CACHE_ADEME)
@@ -642,8 +694,16 @@ def costruisci(con):
                 consumo_elettrico=round(z / 10, 1) if z else None,
                 autonomia_elettrica=int(_num(rif.get("zr"))) if _num(rif.get("zr")) else None,   # Zr, dal 21/11/2026
                 immatricolate_it=n, fonte="EEA"))
+    # una versione presa a mano si tiene solo finché ADEME o EEA non la portano (stessa alimentazione, ±3 kW)
+    for m in righe_manuali():
+        if not any(norm(r["marca"]) == norm(m["marca"]) and norm(r["modello"]) == norm(m["modello"])
+                   and r["alimentazione"] == m["alimentazione"] and abs((r["kw"] or 0) - (m["kw"] or 0)) <= 3
+                   for r in righe):
+            righe.append(m)
+    applica_correzioni(righe)
     for r in righe:
-        r["motore"] = motore_testo(r["cilindrata"], r["kw"], r["alimentazione"], r["versione"])
+        r["motore"] = r.pop("motore_fisso", None) or motore_testo(r["cilindrata"], r["kw"], r["alimentazione"],
+                                                                 r["versione"], r.pop("cv", None))
     righe = unisci_doppioni(righe)
     nomi_brevi(righe)
     righe.sort(key=lambda r: (norm(r["marca"]), norm(r["modello"]), r["alimentazione"], r["kw"] or 0, r["versione"] or ""))
@@ -661,6 +721,7 @@ def costruisci(con):
     con.commit()
     riassunto = {"righe": len(righe), "ademe": sum(r["fonte"] == "ADEME" for r in righe),
                  "solo_eea": sum(r["fonte"] == "EEA" for r in righe),
+                 "dalle_case": sum(r["fonte"].startswith("Casa") for r in righe),
                  "venduti_in_italia": sum(1 for r in righe if r["immatricolate_it"]),
                  "con_extra_alto": sum(1 for r in righe if r["consumo_extra_alto"]),
                  "ademe_scaricato": (ademe or {}).get("scaricato"), "eea_scaricato": (eea or {}).get("scaricato")}

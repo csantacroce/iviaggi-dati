@@ -171,6 +171,9 @@ NOMI_COMMONS = {
     "Audi|A3 45 Tfsie": "Audi A3 Sportback", "Citroën|Jumpy Space Tourer": "Citroën SpaceTourer",
     "Peugeot|Expert Traveller": "Peugeot Traveller", "DS|DS 9": "DS 9",
     "Lancia|Ypsilon (2011–2024)": "Lancia Ypsilon",
+    "Seat|Leon SP": "Cupra Leon Sportstourer", "Lynk & Co|1": "Lynk & Co 01", "Mercedes-Benz|GT": "Mercedes-AMG GT 63",
+    "KG Mobility|Ssangyong Korando": "SsangYong Korando", "KG Mobility|Korando": "SsangYong Korando",
+    "KG Mobility|Ssangyong Tivoli": "SsangYong Tivoli", "KG Mobility|Ssangyong Torres": "SsangYong Torres",
 }
 SCARTA = re.compile(r"interior|innenraum|innen|interieur|cockpit|dashboard|armaturen|engine|motor\b|motorraum|"
                     r"rear|heck|back\b|badge|logo|emblem|wheel|felge|rad\b|seat|sitz|lenkrad|steering|detail|"
