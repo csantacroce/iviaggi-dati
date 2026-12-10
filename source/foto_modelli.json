@@ -2787,9 +2787,15 @@
   "url_licenza": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
  },
  "Leapmotor|C10": {
-  "file": null,
-  "motivo": "foto di Wikipedia non adatta (Leapmotor_C10_EREV_Classic-Gala_2025_DSC_0779.jpg)",
-  "provato": "2026-11-20"
+  "autore": "Alexander-93",
+  "cercato": "scelta a mano",
+  "file": "leapmotor__c10__e010be.jpg",
+  "file_commons": "File:Leapmotor C10 EREV Classic-Gala 2025 DSC 0779.jpg",
+  "licenza": "CC BY-SA 4.0",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:Leapmotor_C10_EREV_Classic-Gala_2025_DSC_0779.jpg",
+  "provato": "2026-12-10",
+  "stile": "originale-960",
+  "url_licenza": "https://creativecommons.org/licenses/by-sa/4.0"
  },
  "Leapmotor|T03": {
   "autore": "User3204",
