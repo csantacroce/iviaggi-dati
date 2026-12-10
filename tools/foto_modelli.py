@@ -126,6 +126,34 @@ def licenza_commons(nome_file, larghezza=None):
     return None
 
 
+OPENVERSE = "https://api.openverse.org/v1/images/"
+NOMI_LICENZE_OV = {"by": "CC BY", "by-sa": "CC BY-SA", "cc0": "CC0", "pdm": "Public domain"}
+
+
+def licenza_openverse(ident):
+    """10/12/2026: foto trovate con Openverse (Flickr e altri archivi con licenze Creative Commons), stessi campi
+    di licenza_commons. Solo licenze che permettono l'uso commerciale e le modifiche (il ritaglio)."""
+    try:
+        r = leggi(OPENVERSE + urllib.parse.quote(ident) + "/")
+    except Exception:
+        return None
+    lic = NOMI_LICENZE_OV.get((r.get("license") or "").lower())
+    if not lic or not r.get("url"):
+        return None
+    if r.get("license_version") and lic.startswith("CC BY"):
+        lic += " " + r["license_version"]
+    return {"licenza": lic, "url_licenza": r.get("license_url"), "autore": r.get("creator") or "sconosciuto",
+            "file_commons": "openverse:" + ident, "pagina_commons": r.get("foreign_landing_url") or r.get("url"),
+            "miniatura": r["url"], "mime": "image/jpeg", "titolo": r.get("title"), "archivio": r.get("source")}
+
+
+def licenza_scelta(scelta, larghezza=None):
+    """Foto scelta a mano: un file di Commons ("File:…") o una foto di Openverse ("openverse:<id>")."""
+    if scelta.startswith("openverse:"):
+        return licenza_openverse(scelta.split(":", 1)[1])
+    return licenza_commons(scelta.replace("File:", ""), larghezza=larghezza)
+
+
 def nome_da_url(url):
     """https://upload.wikimedia.org/wikipedia/commons/a/ab/Nome.jpg → Nome.jpg (anche dalle miniature)."""
     parti = urllib.parse.unquote(urllib.parse.urlparse(url).path).split("/")
@@ -142,6 +170,7 @@ NOMI_COMMONS = {
     "Nissan|LEAF 62kWh": "Nissan Leaf", "Honda|Honda E": "Honda e", "Audi|A3 40 Tfsie": "Audi A3 Sportback",
     "Audi|A3 45 Tfsie": "Audi A3 Sportback", "Citroën|Jumpy Space Tourer": "Citroën SpaceTourer",
     "Peugeot|Expert Traveller": "Peugeot Traveller", "DS|DS 9": "DS 9",
+    "Lancia|Ypsilon (2011–2024)": "Lancia Ypsilon",
 }
 SCARTA = re.compile(r"interior|innenraum|innen|interieur|cockpit|dashboard|armaturen|engine|motor\b|motorraum|"
                     r"rear|heck|back\b|badge|logo|emblem|wheel|felge|rad\b|seat|sitz|lenkrad|steering|detail|"
@@ -274,7 +303,7 @@ def trova(marca, modello):
     """Foto candidate in ordine di preferenza (le prova aggiorna() finché il ritaglio ha la forma di un'auto)."""
     scelta = SCELTE.get(f"{marca}|{modello}")
     if scelta:
-        lic = licenza_commons(scelta.replace("File:", ""))
+        lic = licenza_scelta(scelta)
         if lic:
             lic["cercato"] = "scelta a mano"
             return [lic], None
@@ -361,7 +390,7 @@ def applica_scelta(chiave, registro):
     if (voce.get("file_commons") == scelta and voce.get("stile") == STILE_SCELTA and voce.get("file")
             and os.path.exists(os.path.join(CARTELLA, voce["file"]))):
         return False
-    lic = licenza_commons(scelta.replace("File:", ""), larghezza=1600)
+    lic = licenza_scelta(scelta, larghezza=1600)
     if not lic:
         raise RuntimeError(f"licenza non libera o file assente: {scelta}")
     import hashlib

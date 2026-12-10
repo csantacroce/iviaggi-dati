@@ -58,6 +58,32 @@ def cerca(testo, limite=50):
     return uscita
 
 
+def cerca_openverse(testo, limite=20):
+    """10/12/2026: anche fuori da Commons (Flickr e altri archivi) con Openverse, solo licenze che permettono
+    l'uso commerciale e il ritaglio."""
+    url = (fm.OPENVERSE + "?q=" + urllib.parse.quote(testo) + "&license_type=commercial,modification"
+           f"&page_size={limite}&mature=false")
+    try:
+        r = fm.leggi(url)
+    except Exception as e:
+        print("  Openverse non riuscito:", testo, e)
+        return []
+    uscita = []
+    for x in r.get("results", []):
+        titolo = x.get("title") or ""
+        w, h = x.get("width") or 0, x.get("height") or 1
+        if (x.get("source") == "wikimedia" or (w and w < 1000) or (w and not 1.2 <= w / h <= 2.2)
+                or fm.SCARTA.search(titolo) or fm.NON_DI_SERIE.search(titolo)):
+            continue
+        lic = fm.NOMI_LICENZE_OV.get((x.get("license") or "").lower())
+        if not lic:
+            continue
+        uscita.append({"file_commons": "openverse:" + x["id"], "licenza": lic + " " + (x.get("license_version") or ""),
+                       "larghezza": w, "anno_scatto": None, "titolo": titolo, "archivio": x.get("source"),
+                       "pagina": x.get("foreign_landing_url"), "miniatura": x.get("thumbnail") or x.get("url")})
+    return uscita
+
+
 def candidate(marca, modello, anno_catalogo):
     nomi = fm.nomi_da_cercare(marca, modello)
     viste, tutte = set(), []
@@ -75,11 +101,23 @@ def candidate(marca, modello, anno_catalogo):
             break
 
     def punti(c):
-        t = c["file_commons"]
+        t = c["file_commons"] + " " + (c.get("titolo") or "")
         r = re.search(r"\b(20[12]\d)\b", t)
         anno_auto = int(r.group(1)) if r else (c["anno_scatto"] or 2010) - 4
         return (anno_auto + (2 if fm.FRONTE.search(t) else 0) + (1 if c["larghezza"] >= 2500 else 0))
     tutte.sort(key=lambda c: -punti(c))
+    tutte = tutte[:CANDIDATE]
+    if len(tutte) < CANDIDATE:       # poche foto su Commons: si cerca anche fuori (Openverse)
+        nome = nomi[0]
+        for testo in (f"{nome} {anno_catalogo}", nome):
+            for c in cerca_openverse(testo):
+                if c["file_commons"] in viste or fm.norm(nome.split()[-1]) not in fm.norm(c["titolo"]):
+                    continue
+                viste.add(c["file_commons"])
+                tutte.append(c)
+            time.sleep(1)
+            if len(tutte) >= CANDIDATE:
+                break
     return tutte[:CANDIDATE]
 
 
@@ -102,7 +140,17 @@ def main(filtri):
     registro = json.load(open(fm.REGISTRO, encoding="utf-8"))
     chiavi = sorted(registro)
     if filtri:
-        chiavi = [k for k in chiavi if any(k == f or k.split("|")[0] == f for f in filtri)]
+        # "Marca|Modello@anno" per un modello che non è ancora nel registro (nuovo nel catalogo)
+        for f in filtri:
+            if "|" in f:
+                k, _, anno = f.partition("@")
+                if k not in registro:
+                    registro[k] = {"anno": int(anno) if anno.isdigit() else 2025}
+                    chiavi.append(k)
+        nomi = [f.partition("@")[0] for f in filtri]
+        chiavi = [k for k in chiavi if any(k == f or k.split("|")[0] == f for f in nomi)]
+        if any(f == "senza-foto" for f in filtri):
+            chiavi = list(dict.fromkeys(chiavi + [k for k in sorted(registro) if not registro[k].get("file")]))
     try:
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 17)
         piccolo = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
@@ -145,7 +193,8 @@ def main(filtri):
                 d.rectangle((x, y, x + 30, y + 26), fill=(0, 0, 0) if j else (120, 20, 20))
                 d.text((x + 9, y + 4), eti, font=font, fill=(255, 255, 255))
                 if j:
-                    t = cand[j - 1]["file_commons"][5:]
+                    c = cand[j - 1]
+                    t = (c.get("archivio", "") + ": " + c["titolo"]) if c["file_commons"].startswith("openverse:") else c["file_commons"][5:]
                     d.rectangle((x, y + TH - 18, x + TW, y + TH), fill=(0, 0, 0))
                     d.text((x + 4, y + TH - 17), t[:44], font=piccolo, fill=(220, 220, 220))
                 time.sleep(0.1)
