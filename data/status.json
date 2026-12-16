@@ -1,8 +1,8 @@
 {
   "ok": true,
-  "when": "2026-12-16T02:24:34Z",
-  "changed": true,
-  "message": "Pubblicata la versione 194. Gli utenti la ricevono alla prossima apertura dell'app.",
+  "when": "2026-12-16T17:06:16Z",
+  "changed": false,
+  "message": "Nessuna modifica rispetto alla versione 194: non c'è nulla da pubblicare.",
   "errors": [],
   "warnings": [
     "Tracciati: A1 → Milano S. Giuliano: ramo parallelo tra Aglio Est e Cantagallo Est (52.7 km, nuovi 30.2)",
@@ -33,22 +33,5 @@
     "tassi_cambio": 10,
     "tariffe_pedaggi": 80,
     "aree_servizio_attive": 471
-  },
-  "changes": {
-    "info_aggiornamento": {
-      "aggiunte": 3,
-      "tolte": 3,
-      "modificate": 0
-    },
-    "prezzi": {
-      "aggiunte": 2136,
-      "tolte": 2136,
-      "modificate": 0
-    },
-    "tassi_cambio": {
-      "aggiunte": 10,
-      "tolte": 10,
-      "modificate": 0
-    }
   }
 }
