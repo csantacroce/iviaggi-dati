@@ -695,10 +695,13 @@ def costruisci(con):
                 autonomia_elettrica=int(_num(rif.get("zr"))) if _num(rif.get("zr")) else None,   # Zr, dal 21/11/2026
                 immatricolate_it=n, fonte="EEA"))
     # una versione presa a mano si tiene solo finché ADEME o EEA non la portano (stessa alimentazione, ±3 kW)
+    # (confronto solo con le righe ufficiali: due versioni a mano con la stessa potenza restano entrambe,
+    # es. Grande Panda elettrica 44 e 54 kWh)
+    ufficiali = list(righe)
     for m in righe_manuali():
         if not any(norm(r["marca"]) == norm(m["marca"]) and norm(r["modello"]) == norm(m["modello"])
                    and r["alimentazione"] == m["alimentazione"] and abs((r["kw"] or 0) - (m["kw"] or 0)) <= 3
-                   for r in righe):
+                   for r in ufficiali):
             righe.append(m)
     applica_correzioni(righe)
     for r in righe:

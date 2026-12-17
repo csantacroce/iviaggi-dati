@@ -1,4 +1,4 @@
-marca,modello,kw_da,kw_a,autonomia_km,consumo_kwh100,batteria_kwh,ricarica_dc_kw,fonte,note
+marca,modello,kw_da,kw_a,autonomia_km,consumo_kwh100,batteria_kwh,ricarica_dc_kw,fonte,note,motore
 Leapmotor,T03,,,265,16.3,37.3,48,https://www.media.stellantis.com/uploads/fr/attachment/8217/t03brochure_en-66f58fb03368c.pdf,"Brochure ufficiale: batteria 37,3 kWh, autonomia WLTP 265 km, 163 Wh/km, DC 48 kW"
 Audi,Q4,,,463,19.0,77,175,https://uploads.audi-mediacenter.com/system/production/car_motorizations/1292/file_en/e14d3bf3b5d821e3d7be3c0bb58de427379bf403/eTD-Audi-Q4-45-e-tron-quattro-210kW_241106.pdf,"Audi MediaCenter, Q4 45 e-tron quattro: 82/77 kWh, 463-526 km, 16,7-19,0 kWh/100 km, DC 175 kW (valori più prudenti)"
 Volkswagen,ID.4,,,,18.4,77,135,https://www.volkswagen-newsroom.com/en/the-new-id4-and-id5-17756/download,"VW Newsroom, ID.4 Pro: 77 kWh netti, 15,9-18,4 kWh/100 km, DC 135 kW (Pure 52 kWh e 115 kW)"
@@ -26,3 +26,5 @@ Lancia,Ypsilon,200,215,,,51,100,https://www.fiches-auto.fr/fiches-techniques/ele
 Lancia,Gamma,160,175,,,73.7,160,https://www.media.stellantis.com/uploads/it/news/nuovalanciagammaita-6ac7a8f3e7e12.pdf,"Cartella stampa Gamma Standard Range: 73,7 kWh utili, DC 160 kW"
 Lancia,Gamma,176,200,,,97.2,160,https://www.media.stellantis.com/uploads/it/news/nuovalanciagammaita-6ac7a8f3e7e12.pdf,"Cartella stampa Gamma Long Range: 97,2 kWh utili, DC 160 kW"
 Lancia,Gamma,240,280,,,97.2,160,https://www.media.stellantis.com/uploads/it/news/nuovalanciagammaita-6ac7a8f3e7e12.pdf,"Cartella stampa Gamma HF Integrale: 97,2 kWh utili, DC 160 kW"
+Fiat,Grande Panda,,,320,16.8,43.8,100,https://www.alvolante.it/listino_auto/fiat-grande_panda_elettrica,"44 kWh: 43,8 utili, DC 100 kW (alVolante, listino Fiat)",Elettrica 113 CV 44 kWh
+Fiat,Grande Panda,,,400,16.3,52.8,100,https://www.alvolante.it/listino_auto/fiat-grande_panda_elettrica/54_kwh_icon-automatica-sommario,"54 kWh: 52,8 utili, DC 100 kW (MeilleurElectrique)",Elettrica 113 CV 54 kWh

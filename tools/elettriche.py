@@ -29,7 +29,7 @@ def costruisci(con):
         con.execute(f"ALTER TABLE veicoli ADD COLUMN {col} {tipo}")
     righe = list(csv.DictReader(open(MANUALI, encoding="utf-8"))) if os.path.exists(MANUALI) else []
     # prima le righe per tutto il modello, poi quelle limitate per potenza
-    for r in sorted(righe, key=lambda r: bool((r.get("kw_da") or "") + (r.get("kw_a") or ""))):
+    for r in sorted(righe, key=lambda r: (bool((r.get("kw_da") or "") + (r.get("kw_a") or "")), bool(r.get("motore")))):
         dove, par = "marca = ? AND modello = ? AND alimentazione = 'Elettrica'", [r["marca"], r["modello"]]
         if _num(r.get("kw_da")):
             dove += " AND kw >= ?"
@@ -37,6 +37,9 @@ def costruisci(con):
         if _num(r.get("kw_a")):
             dove += " AND kw <= ?"
             par.append(_num(r["kw_a"]))
+        if (r.get("motore") or "").strip():   # 17/12/2026: stessa potenza, batterie diverse (es. Grande Panda 44/54 kWh)
+            dove += " AND motore = ?"
+            par.append(r["motore"].strip())
         aut, cons = _num(r.get("autonomia_km")), _num(r.get("consumo_kwh100"))
         batt, dc = _num(r.get("batteria_kwh")), _num(r.get("ricarica_dc_kw"))
         if aut:
