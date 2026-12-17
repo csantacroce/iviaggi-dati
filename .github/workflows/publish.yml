@@ -80,7 +80,11 @@ jobs:
       - name: Controlla l'Excel e costruisci il database
         id: build
         continue-on-error: true
+        # 17/12/2026: un giro è rimasto fermo 40 minuti senza scrivere nulla. Ora il registro si vede mentre gira
+        # (PYTHONUNBUFFERED) e dopo 45 minuti il passo si ferma da solo (di solito ne bastano 10-15).
+        timeout-minutes: 45
         env:
+          PYTHONUNBUFFERED: "1"
           ALLOW_SHRINK: ${{ inputs.allow_shrink && '1' || '0' }}
           PREZZI_AUTOMATICI: ${{ steps.aggiorna.outcome == 'success' && '1' || '0' }}
         run: python tools/build.py
