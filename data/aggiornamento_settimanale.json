@@ -1,9 +1,10 @@
 {
-  "quando": "2026-12-16T17:06:16Z",
-  "ok": [],
+  "quando": "2026-12-17T13:04:33Z",
+  "ok": [
+    "prezzi: 2137 righe da 528/541 impianti (estrazione 2026-12-17), 23 righe vecchie tenute (fonte: API Osservaprezzi del Ministero, prezzi in tempo reale: 541 impianti letti, 0 non letti)"
+  ],
   "problemi": [],
   "non_necessari": [
-    "prezzi: già aggiornati oggi",
     "cambi: aggiornati da meno di 6 giorni"
   ]
 }

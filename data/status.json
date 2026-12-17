@@ -1,16 +1,17 @@
 {
   "ok": true,
-  "when": "2026-12-16T17:06:16Z",
-  "changed": false,
-  "message": "Nessuna modifica rispetto alla versione 194: non c'è nulla da pubblicare.",
+  "when": "2026-12-17T13:04:33Z",
+  "changed": true,
+  "message": "Pubblicata la versione 195. Gli utenti la ricevono alla prossima apertura dell'app.",
   "errors": [],
   "warnings": [
+    "Tracciati OpenStreetMap non aggiornati (resta il file precedente): https://overpass.private.coffee/api/interpreter: Expecting value: line 1 column 1 (char 0)",
     "Tracciati: A1 → Milano S. Giuliano: ramo parallelo tra Aglio Est e Cantagallo Est (52.7 km, nuovi 30.2)",
     "Tracciati: A1 → Napoli Nord: Badia Nuova Ovest → Roncobilaccio Ovest: nessun percorso",
     "Tracciati: A1 → Napoli Nord: Roncobilaccio Ovest non è sul tracciato tra Badia Nuova Ovest e Bisenzio Ovest: collocata con i km",
     "Tracciati: A1 → Napoli Nord: ramo parallelo tra Cantagallo Ovest e Bisenzio Ovest (78.6 km, nuovi 32.4)"
   ],
-  "version": 194,
+  "version": 195,
   "counts": {
     "aree_colonnine": 483,
     "aree_marche_carburante": 487,
@@ -26,12 +27,24 @@
     "info_aggiornamento": 9,
     "marche_carburante": 16,
     "marche_ristorante": 30,
-    "prezzi": 2159,
+    "prezzi": 2160,
     "servizi": 27,
     "tratte": 49,
     "tariffe_ricarica": 15,
     "tassi_cambio": 10,
     "tariffe_pedaggi": 80,
     "aree_servizio_attive": 471
+  },
+  "changes": {
+    "info_aggiornamento": {
+      "aggiunte": 2,
+      "tolte": 2,
+      "modificate": 0
+    },
+    "prezzi": {
+      "aggiunte": 2137,
+      "tolte": 2136,
+      "modificate": 0
+    }
   }
 }
