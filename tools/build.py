@@ -391,6 +391,17 @@ def main():
                 print("Traffico:", e)
                 check.executescript("DROP TABLE IF EXISTS traffico_luoghi; DROP TABLE IF EXISTS traffico_incroci;")
                 check.commit()
+            # 19/12/2026: raccordi e autostrade senza aree (tabella strade_senza_aree): l'app riconosce che sei in
+            # autostrada anche lì (Carlo, Diramazione per Moncalieri). Se manca, l'app fa come prima.
+            try:
+                if check.execute("SELECT COUNT(*) FROM sqlite_master WHERE name = 'geometria'").fetchone()[0]:
+                    from strade_senza_aree import costruisci as costruisci_strade
+                    costruisci_strade(check)
+            except Exception as e:
+                pb.warn(f"Strade senza aree non costruite: {e}")
+                print("Strade senza aree:", e)
+                check.execute("DROP TABLE IF EXISTS strade_senza_aree")
+                check.commit()
             # 20/11/2026: catalogo veicoli (tabella veicoli) per le Impostazioni veicolo; se manca l'app chiede i dati a mano.
             try:
                 from veicoli import costruisci as costruisci_veicoli
@@ -462,7 +473,7 @@ def main():
             h.update(repr(r).encode())
         new_hash = h.hexdigest()
     # e le tabelle del traffico (9/12/2026)
-    for tab in ("traffico_luoghi", "traffico_incroci"):
+    for tab in ("traffico_luoghi", "traffico_incroci", "strade_senza_aree"):
         if g.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?", (tab,)).fetchone()[0]:
             h = hashlib.sha256(new_hash.encode())
             for r in g.execute(f"SELECT * FROM {tab} ORDER BY id"):
