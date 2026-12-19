@@ -1,9 +1,11 @@
 {
-  "quando": "2026-12-18T12:45:34Z",
-  "ok": [
-    "prezzi: 2136 righe da 528/541 impianti (estrazione 2026-12-18), 23 righe vecchie tenute (fonte: API Osservaprezzi del Ministero, prezzi in tempo reale: 541 impianti letti, 0 non letti)"
+  "quando": "2026-12-19T12:01:30Z",
+  "ok": [],
+  "problemi": [
+    "API Osservaprezzi non raggiungibile (<urlopen error timed out>); provo il file CSV del Ministero",
+    "Ministero non raggiungibile (download non riuscito da https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv: <urlopen error timed out>); provo la copia OpenDataView",
+    "prezzi non aggiornati: il file ha i prezzi del 2026-12-10, più vecchi di quelli già nel database (2026-12-18): tenuti quelli del 2026-12-18 — inizio del file: Estrazione del 2026-12-10 ⏎ idImpianto|descCarburante|prezzo|isSelf|dtComu ⏎ 3464|Benzina|2.269|0|09/12/2026 20:00:05 ⏎ 3464|Benzina|1.919|1|09/12/2026 20:00:04 ⏎ 3464|Gasolio|2.539|0|09/12/2026 20:00:06 ⏎ 3464|Gasolio|2.189|1|09/12/2026 20:00:05 ⏎ 3464|Metano|1.944|0|09/12/2026 20:00:07 ⏎ 3464|GPL|0.929|0|09/12/"
   ],
-  "problemi": [],
   "non_necessari": [
     "cambi: aggiornati da meno di 6 giorni"
   ]
