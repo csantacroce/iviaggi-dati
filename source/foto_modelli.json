@@ -913,7 +913,7 @@
  "Cirelli|5": {
   "file": null,
   "motivo": "nessuna delle 1 foto ha la forma di un'auto dopo il ritaglio",
-  "provato": "2026-11-20"
+  "provato": "2026-12-20"
  },
  "Citroën|Berlingo": {
   "anno": 2025,
@@ -1275,9 +1275,15 @@
   "url_licenza": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
  },
  "DR|EVO 5": {
-  "file": null,
-  "motivo": "immagine non libera o non su Commons (DR_Automobiles_logo.svg)",
-  "provato": "2026-11-20"
+  "autore": "Corvettec6r",
+  "file": "dr__evo_5.jpg",
+  "file_commons": "File:DR5_silver.jpg",
+  "licenza": "Public domain",
+  "pagina_commons": "https://commons.wikimedia.org/wiki/File:DR5_silver.jpg",
+  "pagina_wikipedia": "https://it.wikipedia.org/wiki/DR_5",
+  "provato": "2026-12-20",
+  "stile": "studio-scuro-2",
+  "url_licenza": null
  },
  "DR|EVO3": {
   "autore": "Calreyn88",
@@ -1292,8 +1298,8 @@
  },
  "DR|EVO4": {
   "file": null,
-  "motivo": "immagine non libera o non su Commons (DR_Automobiles_logo.svg)",
-  "provato": "2026-11-20"
+  "motivo": "foto di Wikipedia non adatta (DR_Automobiles_logo_(2006-present).png)",
+  "provato": "2026-12-20"
  },
  "DR|EVO7": {
   "autore": "AbacRiot",
@@ -1560,12 +1566,12 @@
  "Emc|Sei": {
   "file": null,
   "motivo": "foto di Wikipedia non adatta (EMC_Symmetrix_in_Computer_Museum_of_America_(1).jpg)",
-  "provato": "2026-11-20"
+  "provato": "2026-12-20"
  },
  "Emc|Sette": {
   "file": null,
   "motivo": "nessuna pagina (en:Emc Sette, it:Emc Sette)",
-  "provato": "2026-11-20"
+  "provato": "2026-12-20"
  },
  "Emc|Wave 2": {
   "anno": 2026,
@@ -4599,7 +4605,7 @@
  "Sportequipe|5": {
   "file": null,
   "motivo": "nessuna pagina (en:Sportequipe 5, it:Sportequipe 5)",
-  "provato": "2026-11-20"
+  "provato": "2026-12-20"
  },
  "Sportequipe|6": {
   "autore": "Seqistar",
@@ -4637,12 +4643,12 @@
  "Sportequipe|Ich-X K3": {
   "file": null,
   "motivo": "nessuna pagina (en:Sportequipe Ich-X K3, it:Sportequipe Ich-X K3)",
-  "provato": "2026-11-20"
+  "provato": "2026-12-20"
  },
  "Sportequipe|X K2": {
   "file": null,
   "motivo": "nessuna pagina (en:Sportequipe X K2, it:Sportequipe X K2)",
-  "provato": "2026-11-20"
+  "provato": "2026-12-20"
  },
  "Subaru|Crosstrek": {
   "anno": 2025,
@@ -4838,7 +4844,7 @@
  "Tiger|Six": {
   "file": null,
   "motivo": "foto di Wikipedia non adatta (Bundesarchiv_Bild_101I-299-1805-16,_Nordfrankreich,_Panzer_VI_(Tiger_I).2.jpg)",
-  "provato": "2026-11-20"
+  "provato": "2026-12-20"
  },
  "Toyota|Aygo X": {
   "anno": 2026,
