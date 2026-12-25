@@ -1,8 +1,8 @@
 {
-  "version": 204,
+  "version": 205,
   "schema": 1,
   "file": "iviaggi_database.sqlite",
-  "sha256": "c64c993e025c8307a2b97a95567071dcd146d76d906abd8a7236253a5c98406a",
+  "sha256": "83a2ded6acde6582b6a8a2184a4fa00be265efdc8f243f27bb743b3e53c75774",
   "bytes": 1642496,
-  "published": "2026-12-24T13:53:17Z"
+  "published": "2026-12-25T13:45:31Z"
 }
