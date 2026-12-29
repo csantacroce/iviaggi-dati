@@ -1,11 +1,9 @@
 {
-  "quando": "2026-12-28T16:31:18Z",
+  "quando": "2026-12-29T15:05:45Z",
   "ok": [
-    "prezzi: 2133 righe da 527/541 impianti (estrazione 2026-12-27), 27 righe vecchie tenute (fonte: Ministero)"
+    "prezzi: 2137 righe da 528/541 impianti (estrazione 2026-12-29), 23 righe vecchie tenute (fonte: API Osservaprezzi del Ministero, prezzi in tempo reale: 541 impianti letti, 0 non letti)"
   ],
-  "problemi": [
-    "API Osservaprezzi non raggiungibile (<urlopen error timed out>); provo il file CSV del Ministero"
-  ],
+  "problemi": [],
   "non_necessari": [
     "cambi: aggiornati da meno di 6 giorni"
   ]
