@@ -1,10 +1,9 @@
 {
-  "quando": "2026-12-29T15:05:45Z",
+  "quando": "2026-12-30T14:22:30Z",
   "ok": [
-    "prezzi: 2137 righe da 528/541 impianti (estrazione 2026-12-29), 23 righe vecchie tenute (fonte: API Osservaprezzi del Ministero, prezzi in tempo reale: 541 impianti letti, 0 non letti)"
+    "prezzi: 2120 righe da 524/541 impianti (estrazione 2026-12-30), 40 righe vecchie tenute (fonte: API Osservaprezzi del Ministero, prezzi in tempo reale: 541 impianti letti, 0 non letti)",
+    "cambi BCE del 2026-12-29: USD 1.0662, GBP 0.83415, CHF 0.9242, SEK 11.238, NOK 10.6435, DKK 7.4758, PLN 4.435, CZK 24.544, HUF 365.35, RON 5.3496"
   ],
   "problemi": [],
-  "non_necessari": [
-    "cambi: aggiornati da meno di 6 giorni"
-  ]
+  "non_necessari": []
 }
